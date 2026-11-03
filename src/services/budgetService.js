@@ -1,92 +1,5 @@
 import { supabase } from "./supabase";
 
-// --- NOVA FUNÇÃO: PEGAR O PLANO ATUAL (Centralizada) ---
-export async function getUserPlan() {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return "free";
-
-  // 1. Prioridade: Busca assinatura VÁLIDA na tabela subscriptions
-  const { data: sub } = await supabase
-    .from("subscriptions")
-    .select("plan_type, status")
-    .eq("user_id", user.id)
-    .in("status", ["active", "canceling", "trialing"])
-    .maybeSingle();
-
-  if (sub && sub.plan_type) {
-    return sub.plan_type;
-  }
-
-  // 2. Fallback: verifica manualmente no profile
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("plan_type")
-    .eq("id", user.id)
-    .single();
-
-  return profile?.plan_type || "free";
-}
-
-// --- VERIFICAÇÃO DE LIMITES ---
-// knownPlan: passa o plano já carregado para evitar query dupla
-export async function checkPlanLimit(knownPlan = null) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { allowed: false, reason: "login_required" };
-
-  const plan = knownPlan || await getUserPlan();
-
-  // PRO ou ANUAL -> Liberado (Infinito)
-  if (plan === "pro" || plan === "annual") {
-    return { allowed: true, plan };
-  }
-
-  // INICIANTE -> Limite 30/mês
-  if (plan === "starter") {
-    const { data: countThisMonth, error } = await supabase.rpc(
-      "count_budgets_this_month",
-      { user_uuid: user.id }
-    );
-
-    if (error) {
-      // Fallback manual
-      const startOfMonth = new Date();
-      startOfMonth.setDate(1);
-      startOfMonth.setHours(0, 0, 0, 0);
-
-      const { count } = await supabase
-        .from("budgets")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .gte("created_at", startOfMonth.toISOString());
-
-      if (count >= 30)
-        return { allowed: false, plan: "starter", type: "limit_reached" };
-      return { allowed: true, plan: "starter" };
-    }
-
-    if (countThisMonth >= 30) {
-      return { allowed: false, plan: "starter", type: "limit_reached" };
-    }
-    return { allowed: true, plan: "starter" };
-  }
-
-  // FREE -> Limite 3 Total
-  const { count } = await supabase
-    .from("budgets")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", user.id);
-
-  if (count >= 3) {
-    return { allowed: false, plan: "free", type: "limit_reached" };
-  }
-
-  return { allowed: true, plan: "free" };
-}
-
 // --- SALVAR ---
 export async function saveBudget(budgetData) {
   const {
@@ -259,26 +172,10 @@ export async function duplicateBudget(id) {
   return data;
 }
 
-// Busca um orçamento público por ID (sem autenticação)
+// Busca um orçamento público por ID (sem autenticação).
+// A função do banco devolve só este orçamento e os dados de exibição da empresa.
 export async function getPublicBudget(id) {
-  const { data, error } = await supabase
-    .from("budgets")
-    .select("id, display_id, client_name, client_address, items, total, validity_days, primary_color, created_at, status, is_public, user_id")
-    .eq("id", id)
-    .eq("is_public", true)
-    .single();
+  const { data, error } = await supabase.rpc("get_public_budget", { p_budget_id: id });
   if (error) return null;
-
-  // Busca dados da empresa e plano separadamente
-  if (data?.user_id) {
-    const [{ data: profile }, { data: sub }] = await Promise.all([
-      supabase.from("profiles").select("company_name, logo_url, phone, cnpj, address").eq("id", data.user_id).single(),
-      supabase.from("subscriptions").select("plan_type, status").eq("user_id", data.user_id).in("status", ["active", "trialing", "canceling"]).maybeSingle(),
-    ]);
-    data.profiles = profile || null;
-    data.is_pro = !!(sub && sub.plan_type && sub.plan_type !== "free");
-    delete data.user_id;
-  }
-
   return data;
 }

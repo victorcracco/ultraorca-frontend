@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import DevStarterCredit from "../components/DevStarterCredit";
 
 // ---------------------------------------------------------------------------
 // Data
@@ -17,10 +18,10 @@ const PROFESSIONS = [
 ];
 
 const STATS = [
-  { value: "2.800+", label: "Orçamentos gerados" },
-  { value: "< 1 min", label: "Para criar um PDF" },
-  { value: "4.9 ★", label: "Avaliação média" },
-  { value: "R$ 0", label: "Para começar" },
+  { value: "R$ 0", label: "Sem mensalidade" },
+  { value: "Sem limite", label: "De orçamentos" },
+  { value: "4 modelos", label: "De PDF com sua marca" },
+  { value: "Link", label: "Para o cliente aceitar" },
 ];
 
 const STEPS = [
@@ -73,7 +74,7 @@ function HeroSection() {
       <div className="max-w-3xl mx-auto text-center">
         {/* Badge */}
         <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-white text-sm font-medium px-4 py-1.5 rounded-full mb-8">
-          ⚡ Grátis para começar — sem cartão
+          ⚡ 100% grátis — sem cartão
         </div>
 
         {/* Headline */}
@@ -97,7 +98,7 @@ function HeroSection() {
 
         {/* Trust line */}
         <p className="text-gray-400 text-sm mt-3">
-          Mais de 2.800 orçamentos gerados • Sem cartão de crédito
+          Sem limite de orçamentos • Sem cartão de crédito
         </p>
 
         {/* Profession tags */}
@@ -300,7 +301,7 @@ function FinalCTASection() {
           Comece agora. É grátis.
         </h2>
         <p className="text-blue-100 text-lg mb-10">
-          Sem cartão de crédito. Sem prazo. Cancela quando quiser.
+          Sem cartão de crédito. Sem plano pago. Sem limite de orçamentos.
         </p>
         <Link
           to="/register"
@@ -317,7 +318,7 @@ function MinimalFooter() {
   return (
     <footer className="bg-gray-900 py-6 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto text-center text-sm text-gray-400 flex flex-wrap justify-center gap-1">
-        <span>© 2025 UltraOrça</span>
+        <span>© 2026 UltraOrça</span>
         <span className="hidden sm:inline">·</span>
         <Link to="/terms" className="hover:text-white transition-colors">
           Termos
@@ -326,6 +327,8 @@ function MinimalFooter() {
         <Link to="/privacy" className="hover:text-white transition-colors">
           Privacidade
         </Link>
+        <span>·</span>
+        <DevStarterCredit source="comecar" className="text-gray-300" />
       </div>
     </footer>
   );
@@ -342,7 +345,7 @@ export default function LandingPageAds() {
         <title>UltraOrça — Orçamentos Profissionais em PDF para Prestadores de Serviço</title>
         <meta
           name="description"
-          content="Crie orçamentos profissionais em PDF com logo, itens e total em menos de 1 minuto. Mande o link direto no WhatsApp. Grátis para começar."
+          content="Crie orçamentos profissionais em PDF com logo, itens e total em menos de 1 minuto. Mande o link direto no WhatsApp. Grátis e sem limite de orçamentos."
         />
       </Helmet>
 

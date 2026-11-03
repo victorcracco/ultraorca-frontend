@@ -44,7 +44,6 @@ export default function Layout() {
     { name: "Meus Orçamentos", path: "/app/budgets", icon: "📋" },
     { name: "Meus Produtos", path: "/app/products", icon: "📦" },
     { name: "Dados da Empresa", path: "/app/my-data", icon: "🏢" },
-    { name: "Assinatura", path: "/app/subscription", icon: "💎" },
     { name: "Tutoriais", path: "/app/tutorials", icon: "📚" },
   ];
 

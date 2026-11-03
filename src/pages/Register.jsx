@@ -105,15 +105,12 @@ export default function Register() {
             .from('company-logos')
             .getPublicUrl(fileName);
 
-          // Atualiza o usuário com a URL da logo
+          // Atualiza o usuário e o perfil (o PDF lê a logo do perfil)
           await supabase.auth.updateUser({
             data: { avatar_url: publicUrl }
           });
+          await supabase.from('profiles').update({ logo_url: publicUrl }).eq('id', userId);
         }
-      }
-
-      if (window.fbq) {
-        window.fbq('track', 'CompleteRegistration');
       }
 
       navigate("/app/new-budget");

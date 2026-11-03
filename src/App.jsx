@@ -31,7 +31,6 @@ import NewBudget from "./pages/NewBudget";
 import Products from "./pages/Products";
 import MyData from "./pages/MyData";
 import Tutorials from "./pages/Tutorials";
-import Subscription from "./pages/Subscription";
 
 // --- LAZY LOADING ---
 const AdminDashboard = React.lazy(() => import("./pages/admin/AdminDashboard"));
@@ -68,7 +67,8 @@ export default function App() {
             <Route path="products" element={<Products />} />
             <Route path="my-data" element={<MyData />} />
             <Route path="tutorials" element={<Tutorials />} />
-            <Route path="subscription" element={<Subscription />} />
+            {/* O UltraOrça é gratuito: links antigos de assinatura voltam ao painel */}
+            <Route path="subscription" element={<Navigate to="/app" replace />} />
 
             {/* --- ADMIN --- */}
             <Route element={<AdminRoute />}>

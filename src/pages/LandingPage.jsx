@@ -1,38 +1,47 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import DevStarterCredit from "../components/DevStarterCredit";
 
 const STATS = [
-  { value: "2.800+", label: "Orçamentos gerados" },
-  { value: "4.9★", label: "Avaliação média" },
-  { value: "< 1 min", label: "Para criar um PDF" },
-  { value: "100%", label: "Seguro e na nuvem" },
+  { value: "R$ 0", label: "Sem mensalidade" },
+  { value: "Sem limite", label: "De orçamentos" },
+  { value: "4 modelos", label: "De PDF com sua marca" },
+  { value: "Link", label: "Para o cliente aceitar" },
+];
+
+const FEATURES = [
+  "Orçamentos ilimitados",
+  "Logo, cor e 4 modelos de PDF",
+  "Cadastro de produtos e serviços",
+  "Link para o cliente aceitar online",
+  "Envio direto pelo WhatsApp",
 ];
 
 const FAQS = [
   {
-    q: "Preciso de cartão de crédito para começar?",
-    a: "Não. Você cria sua conta e já pode gerar até 3 orçamentos completamente grátis, sem precisar cadastrar nenhum meio de pagamento.",
+    q: "É grátis mesmo?",
+    a: "Sim. Todas as funções estão liberadas, sem limite de orçamentos e sem cartão de crédito. Não existe plano pago.",
   },
   {
     q: "Posso colocar o logo e as cores da minha empresa?",
-    a: "Sim! No plano Profissional você personaliza logo, cor principal e escolhe entre 4 modelos diferentes de PDF. No plano Iniciante o layout é fixo.",
+    a: "Sim. Você envia sua logo, escolhe a cor principal e um dos 4 modelos de PDF.",
   },
   {
     q: "O PDF fica com cara de empresa de verdade?",
     a: "Exatamente esse é o ponto. O documento sai com seu nome, CNPJ, endereço, logo, tabela de itens e total formatado — idêntico ao que uma empresa grande enviaria.",
   },
   {
-    q: "Posso cancelar quando quiser?",
-    a: "Sim. Sem fidelidade, sem multa. Cancele direto pelo painel com um clique e o plano continua ativo até o fim do período pago.",
-  },
-  {
     q: "Funciona no celular?",
     a: "Sim, o sistema é 100% responsivo e funciona em qualquer smartphone. No celular, o PDF é compartilhado direto pelo menu nativo do aparelho.",
   },
   {
-    q: "Os dados dos meus clientes ficam seguros?",
-    a: "Todos os dados são armazenados com criptografia em servidores de nível empresarial (Supabase / AWS). Seguimos a LGPD.",
+    q: "Quem vê os dados dos meus clientes?",
+    a: "Só você, com o seu login. Um orçamento fica visível para outra pessoa apenas quando você gera o link dele e o envia. Os detalhes estão na Política de Privacidade.",
+  },
+  {
+    q: "Quem mantém o UltraOrça?",
+    a: "A DevStarter, agência que cria sites para prestadores de serviço. Dúvidas ou sugestões: contato@devstarter.com.br.",
   },
 ];
 
@@ -62,7 +71,7 @@ export default function LandingPage() {
 
           <div className="hidden md:flex items-center gap-8 font-medium text-blue-100">
             <a href="#como-funciona" className="hover:text-white transition">Como funciona</a>
-            <a href="#precos" className="hover:text-white transition">Planos</a>
+            <a href="#gratis" className="hover:text-white transition">Preço</a>
             <a href="#faq" className="hover:text-white transition">Dúvidas</a>
           </div>
 
@@ -87,7 +96,7 @@ export default function LandingPage() {
           <div className="md:hidden absolute top-20 left-0 w-full bg-slate-900/98 backdrop-blur-sm z-40 p-6 border-t border-white/10">
             <div className="flex flex-col gap-4 text-center font-medium text-lg">
               <a href="#como-funciona" onClick={() => setIsMobileMenuOpen(false)} className="text-blue-200 hover:text-white py-2">Como funciona</a>
-              <a href="#precos" onClick={() => setIsMobileMenuOpen(false)} className="text-blue-200 hover:text-white py-2">Planos</a>
+              <a href="#gratis" onClick={() => setIsMobileMenuOpen(false)} className="text-blue-200 hover:text-white py-2">Preço</a>
               <a href="#faq" onClick={() => setIsMobileMenuOpen(false)} className="text-blue-200 hover:text-white py-2">Dúvidas</a>
               <hr className="border-white/10" />
               <Link to="/login" className="py-3 rounded-xl bg-white/10 text-white font-semibold">Entrar</Link>
@@ -100,7 +109,7 @@ export default function LandingPage() {
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center pt-16 pb-24">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-blue-200 text-sm font-medium mb-8 border border-white/20">
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-            Mais de 2.800 orçamentos gerados
+            100% grátis · sem limite de orçamentos
           </div>
 
           <h1 className="text-5xl md:text-7xl font-extrabold leading-[1.1] mb-6 tracking-tight">
@@ -255,103 +264,29 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── PREÇOS ───────────────────────────────────────── */}
-      <section id="precos" className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <p className="text-blue-600 font-bold tracking-widest uppercase text-sm mb-3">Planos</p>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Comece grátis, evolua quando quiser</h2>
-            <p className="text-gray-500 text-lg">Sem fidelidade. Cancele a qualquer momento.</p>
+      {/* ─── GRÁTIS ───────────────────────────────────────── */}
+      <section id="gratis" className="py-24 bg-white">
+        <div className="max-w-3xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <p className="text-blue-600 font-bold tracking-widest uppercase text-sm mb-3">Preço</p>
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">Quanto custa? Nada.</h2>
+            <p className="text-gray-500 text-lg">Sem plano pago, sem limite de orçamentos e sem cartão de crédito.</p>
           </div>
 
-          <div className="grid md:grid-cols-4 gap-5 max-w-6xl mx-auto items-end">
-
-            {/* GRÁTIS */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-7 shadow-sm hover:shadow-md transition">
-              <h3 className="text-lg font-bold text-gray-700 mb-1">Grátis</h3>
-              <div className="my-5">
-                <span className="text-4xl font-extrabold text-gray-900">R$ 0</span>
-              </div>
-              <p className="text-gray-400 text-sm mb-5 pb-5 border-b border-gray-100">Para testar sem compromisso.</p>
-              <ul className="space-y-3 text-sm text-gray-600 mb-7">
-                <li className="flex gap-2"><span className="text-green-500 font-bold">✓</span> <strong>3 orçamentos</strong> no total</li>
-                <li className="flex gap-2"><span className="text-green-500 font-bold">✓</span> PDF profissional</li>
-                <li className="flex gap-2 text-gray-300"><span>✕</span> Sem cadastro de produtos</li>
-              </ul>
-              <Link to="/register" className="block w-full py-3 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl text-center transition text-sm">
-                Criar conta grátis
-              </Link>
+          <div className="bg-gray-900 border-2 border-blue-500 rounded-3xl p-8 md:p-10 text-white shadow-2xl">
+            <div className="flex items-baseline gap-2 mb-6">
+              <span className="text-5xl font-extrabold">R$ 0</span>
+              <span className="text-blue-200 text-sm">tudo incluído</span>
             </div>
-
-            {/* INICIANTE */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-7 shadow-sm hover:shadow-md transition">
-              <h3 className="text-lg font-bold text-gray-900 mb-1">Iniciante</h3>
-              <div className="my-5">
-                <span className="text-4xl font-extrabold text-gray-900">R$ 19,99</span>
-                <span className="text-gray-500 text-sm">/mês</span>
-              </div>
-              <p className="text-gray-400 text-sm mb-5 pb-5 border-b border-gray-100">Para quem está começando.</p>
-              <ul className="space-y-3 text-sm text-gray-700 mb-7">
-                <li className="flex gap-2"><span className="text-blue-500 font-bold">✓</span> <strong>30 orçamentos</strong>/mês</li>
-                <li className="flex gap-2"><span className="text-blue-500 font-bold">✓</span> Cadastro de produtos</li>
-                <li className="flex gap-2"><span className="text-blue-500 font-bold">✓</span> PDF profissional</li>
-                <li className="flex gap-2 text-gray-300"><span>✕</span> Personalização de cor</li>
-              </ul>
-              <Link to="/register" className="block w-full py-3 border-2 border-gray-200 hover:border-blue-400 text-gray-700 font-bold rounded-xl text-center transition text-sm">
-                Começar
-              </Link>
-            </div>
-
-            {/* PRO — DESTAQUE */}
-            <div className="bg-gray-900 border-2 border-blue-500 rounded-3xl p-7 text-white shadow-2xl transform md:scale-105 relative z-10">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-500 text-white text-xs font-bold px-5 py-1.5 rounded-full uppercase tracking-wider shadow-lg whitespace-nowrap">
-                ⭐ Mais escolhido
-              </div>
-              <h3 className="text-xl font-bold mt-3 mb-1">Profissional</h3>
-              <div className="my-5 flex items-baseline gap-1 flex-wrap">
-                <span className="text-4xl font-extrabold">R$</span>
-                <span className="text-4xl font-extrabold">29,99</span>
-                <span className="text-blue-200 text-sm">/mês</span>
-              </div>
-              <p className="text-blue-200/70 text-sm mb-5 pb-5 border-b border-white/10">Liberdade total para sua marca.</p>
-              <ul className="space-y-3 text-sm text-white mb-8">
-                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> <strong>Ilimitado</strong> de orçamentos</li>
-                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> Cadastro de produtos</li>
-                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> Escolha cor e modelo do PDF</li>
-                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> Link público para aceite</li>
-                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> Suporte prioritário</li>
-              </ul>
-              <Link to="/register" className="block w-full py-3.5 bg-blue-500 hover:bg-blue-400 text-white font-bold rounded-xl text-center transition shadow-lg">
-                Quero ser PRO
-              </Link>
-            </div>
-
-            {/* ANUAL */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-7 shadow-sm hover:border-green-400 transition relative overflow-hidden">
-              <div className="absolute top-0 right-0 bg-green-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wide">
-                Melhor custo
-              </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-1">Anual PRO</h3>
-              <div className="my-5">
-                <span className="text-4xl font-extrabold text-gray-900">R$ 299</span>
-                <span className="text-gray-500 text-sm">/ano</span>
-              </div>
-              <p className="text-green-600 text-sm font-semibold mb-5 pb-5 border-b border-gray-100">= R$ 24,90/mês · 2 meses grátis</p>
-              <ul className="space-y-3 text-sm text-gray-700 mb-7">
-                <li className="flex gap-2"><span className="text-green-500 font-bold">✓</span> <strong>Tudo do PRO</strong></li>
-                <li className="flex gap-2"><span className="text-green-500 font-bold">✓</span> Pagamento único</li>
-                <li className="flex gap-2"><span className="text-green-500 font-bold">✓</span> 2 meses economizados</li>
-              </ul>
-              <Link to="/register" className="block w-full py-3 bg-green-50 hover:bg-green-100 text-green-700 font-bold rounded-xl text-center transition text-sm">
-                Assinar Anual
-              </Link>
-            </div>
-
+            <ul className="grid sm:grid-cols-2 gap-3 text-sm text-white mb-8">
+              {FEATURES.map((f) => (
+                <li key={f} className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> {f}</li>
+              ))}
+            </ul>
+            <Link to="/register" className="block w-full py-3.5 bg-blue-500 hover:bg-blue-400 text-white font-bold rounded-xl text-center transition shadow-lg">
+              Criar minha conta grátis
+            </Link>
           </div>
-
-          <p className="text-center text-sm text-gray-400 mt-8">
-            Todos os planos incluem cancelamento gratuito a qualquer momento. Sem taxa de saída.
-          </p>
         </div>
       </section>
 
@@ -431,11 +366,11 @@ export default function LandingPage() {
             <Link to="/terms" className="hover:text-blue-600 transition">Termos de Uso</Link>
             <Link to="/privacy" className="hover:text-blue-600 transition">Privacidade</Link>
             <a href="https://www.instagram.com/ultraorcabr/" target="_blank" rel="noopener noreferrer" className="hover:text-blue-600 transition">Instagram</a>
-            <a href="mailto:suporte@ultraorca.com" className="hover:text-blue-600 transition">Contato</a>
+            <a href="mailto:contato@devstarter.com.br" className="hover:text-blue-600 transition">Contato</a>
           </div>
 
           <div className="text-gray-400 text-sm text-center md:text-right">
-            <p>© 2026 UltraOrça. Feito no Brasil 🇧🇷</p>
+            <p>© 2026 UltraOrça · <DevStarterCredit className="text-gray-500" /></p>
           </div>
         </div>
       </footer>

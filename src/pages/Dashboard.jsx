@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getBudgets, deleteBudget } from "../services/budgetService";
 import { supabase } from "../services/supabase";
 import { useToast } from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
-import Confetti from "react-confetti";
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 
@@ -14,18 +13,7 @@ export default function Dashboard() {
   const [budgets, setBudgets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(null); // { id, bulk }
-  const [searchParams] = useSearchParams();
-  const [showConfetti, setShowConfetti] = useState(false);
   const navigate = useNavigate();
-
-  // Confete pós-pagamento
-  useEffect(() => {
-    if (searchParams.get("payment") === "success") {
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 8000);
-      window.history.replaceState({}, document.title, "/app");
-    }
-  }, [searchParams]);
 
   // Tutorial
   const startTutorial = (userId) => {
@@ -118,7 +106,6 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-7xl mx-auto p-6 space-y-8 pb-24">
-      {showConfetti && <Confetti recycle={false} numberOfPieces={500} />}
 
       <ConfirmModal
         open={!!confirmDelete}
@@ -181,11 +168,11 @@ export default function Dashboard() {
           </div>
           <h3 className="font-bold text-gray-800">Minha Empresa</h3>
         </Link>
-        <Link id="btn-subscription" to="/app/subscription" className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-pink-200 transition-all flex flex-col items-center text-center group">
+        <Link id="btn-budgets" to="/app/budgets" className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-pink-200 transition-all flex flex-col items-center text-center group">
           <div className="p-3 bg-pink-100 text-pink-600 rounded-full mb-3 group-hover:bg-pink-600 group-hover:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
           </div>
-          <h3 className="font-bold text-gray-800">Assinatura</h3>
+          <h3 className="font-bold text-gray-800">Meus Orçamentos</h3>
         </Link>
         <button onClick={startTutorial} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-yellow-200 transition-all flex flex-col items-center text-center group cursor-pointer">
           <div className="p-3 bg-yellow-100 text-yellow-600 rounded-full mb-3 group-hover:bg-yellow-500 group-hover:text-white transition-colors">

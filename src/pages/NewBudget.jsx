@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import ProductSelector from "../components/ProductSelector";
 import { supabase } from "../services/supabase";
 import { generateBudgetPDF } from "../utils/generateBudgetPDF";
-import { saveBudget, getBudgetById, checkPlanLimit, getUserPlan, toggleBudgetPublic } from "../services/budgetService";
+import { saveBudget, getBudgetById, toggleBudgetPublic } from "../services/budgetService";
 import { useToast } from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
 
@@ -30,11 +30,9 @@ export default function NewBudget() {
 
   // --- ESTADOS DE CONTROLE ---
   const [companyData, setCompanyData] = useState(null);
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [modalMessage, setModalMessage] = useState({ title: "", text: "" });
   const [saveFeedback, setSaveFeedback] = useState("");
 
-  // --- ESTADOS DE CARREGAMENTO E PLANO ---
+  // --- ESTADOS DE CARREGAMENTO ---
   const [loadingSave, setLoadingSave] = useState(false);
   const [loadingPDF, setLoadingPDF] = useState(false);
   const [loadingLink, setLoadingLink] = useState(false);
@@ -42,9 +40,6 @@ export default function NewBudget() {
   const [linkCopied, setLinkCopied] = useState(false);
   const [isVerifying, setIsVerifying] = useState(true);
 
-  const [userPlan, setUserPlan] = useState("free");
-  const [isLimitReached, setIsLimitReached] = useState(false);
-  const [limitDetails, setLimitDetails] = useState({ title: "", msg: "" });
   const [draftRestored, setDraftRestored] = useState(false);
 
   const colorOptions = [
@@ -66,17 +61,12 @@ export default function NewBudget() {
       setIsVerifying(true);
 
       try {
-        // A. Carrega dados em paralelo: plano do usuário + perfil da empresa
-        const [plan, profileResult] = await Promise.all([
-          getUserPlan(),
-          supabase.auth.getUser().then(({ data: { user } }) => {
-            if (!user) return null;
-            return supabase.from("profiles").select("*").eq("id", user.id).single()
-              .then(({ data }) => data);
-          })
-        ]);
-
-        setUserPlan(plan);
+        // A. Carrega o perfil da empresa
+        const profileResult = await supabase.auth.getUser().then(({ data: { user } }) => {
+          if (!user) return null;
+          return supabase.from("profiles").select("*").eq("id", user.id).single()
+            .then(({ data }) => data);
+        });
 
         if (profileResult) {
           setCompanyData(profileResult);
@@ -94,40 +84,20 @@ export default function NewBudget() {
           }
         }
 
-        // B. Verifica Limites (Apenas se for Novo Orçamento)
+        // B. Novo orçamento: tenta recuperar rascunho
         if (!editId) {
-          const check = await checkPlanLimit(plan);
-
-          if (!check.allowed) {
-            setIsLimitReached(true);
-            localStorage.removeItem("budget_draft");
-
-            if (check.plan === 'free') {
-              setLimitDetails({
-                title: "Fim do Teste Gratuito",
-                msg: "Você já usou seus 3 orçamentos gratuitos. Para continuar usando, escolha um plano."
-              });
-            } else if (check.plan === 'starter') {
-              setLimitDetails({
-                title: "Limite Mensal Atingido",
-                msg: "Você atingiu o limite de 30 orçamentos do plano Iniciante este mês."
-              });
-            }
-          } else {
-            // Se permitido, tenta recuperar rascunho
-            const draft = localStorage.getItem("budget_draft");
-            if (draft) {
-              try {
-                const parsedDraft = JSON.parse(draft);
-                if (parsedDraft.client || parsedDraft.items?.length > 0) {
-                  setClient(parsedDraft.client || "");
-                  setClientAddress(parsedDraft.clientAddress || "");
-                  setItems(parsedDraft.items || []);
-                  if (parsedDraft.primaryColor) setPrimaryColor(parsedDraft.primaryColor);
-                  setDraftRestored(true);
-                }
-              } catch (e) { }
-            }
+          const draft = localStorage.getItem("budget_draft");
+          if (draft) {
+            try {
+              const parsedDraft = JSON.parse(draft);
+              if (parsedDraft.client || parsedDraft.items?.length > 0) {
+                setClient(parsedDraft.client || "");
+                setClientAddress(parsedDraft.clientAddress || "");
+                setItems(parsedDraft.items || []);
+                if (parsedDraft.primaryColor) setPrimaryColor(parsedDraft.primaryColor);
+                setDraftRestored(true);
+              }
+            } catch (e) { }
           }
         }
 
@@ -176,13 +146,13 @@ export default function NewBudget() {
   // 2. AUTO-SAVE (Rascunho)
   // ==================================================================================
   useEffect(() => {
-    if (!editId && !budgetId && !isLimitReached && !isVerifying) {
+    if (!editId && !budgetId && !isVerifying) {
       const draftData = { client, clientAddress, items, primaryColor };
       if (client || items.length > 0) {
         localStorage.setItem("budget_draft", JSON.stringify(draftData));
       }
     }
-  }, [client, clientAddress, items, primaryColor, editId, budgetId, isLimitReached, isVerifying]);
+  }, [client, clientAddress, items, primaryColor, editId, budgetId, isVerifying]);
 
   // ==================================================================================
   // 3. FUNÇÕES AUXILIARES E DE ITENS
@@ -239,27 +209,11 @@ export default function NewBudget() {
     return true;
   };
 
-  // --- LÓGICA DE LAYOUT ---
-  const isLayoutLocked = (targetLayout) => {
-    // Regra: Starter só pode usar 'modern'
-    if (userPlan === 'starter' && targetLayout !== 'modern') return true;
-    return false;
-  };
-
-  const handleSetLayout = (newLayout) => {
-    if (isLayoutLocked(newLayout)) {
-      toast.warning("Plano Iniciante: Apenas o layout Moderno está disponível. Faça upgrade para liberar todos.");
-      return;
-    }
-    setLayout(newLayout);
-  };
-
   // ==================================================================================
   // 4. AÇÕES (PDF, ZAP, SALVAR)
   // ==================================================================================
 
   const handleShareWhatsApp = () => {
-    if (isLimitReached) return;
     if (!validateForm()) return;
 
     let empresaNome = companyData?.company_name || companyData?.nomeEmpresa || "Sua Empresa";
@@ -296,12 +250,6 @@ export default function NewBudget() {
       // Salva primeiro se ainda não foi salvo
       let id = budgetId || editId;
       if (!id) {
-        const check = await checkPlanLimit();
-        if (!check.allowed) {
-          toast.warning("Limite atingido. Faça upgrade para continuar.");
-          setLoadingLink(false);
-          return;
-        }
         id = await saveBudget({ client, clientAddress, items, total, layout, primaryColor, validityDays, status: "pending" });
         setBudgetId(id);
         localStorage.removeItem("budget_draft");
@@ -330,7 +278,6 @@ export default function NewBudget() {
   };
 
   const handleGeneratePDF = async () => {
-    if (isLimitReached) return;
     if (!validateForm()) return;
     setLoadingPDF(true);
     // Yield to event loop so React re-renders the spinner before blocking the main thread
@@ -345,12 +292,9 @@ export default function NewBudget() {
       // Auto-save silently ao gerar PDF
       try {
         if (!budgetId && !editId) {
-          const check = await checkPlanLimit();
-          if (check.allowed) {
-            const newId = await saveBudget({ client, clientAddress, items, total, layout, primaryColor, validityDays });
-            setBudgetId(newId);
-            localStorage.removeItem("budget_draft");
-          }
+          const newId = await saveBudget({ client, clientAddress, items, total, layout, primaryColor, validityDays });
+          setBudgetId(newId);
+          localStorage.removeItem("budget_draft");
         } else {
           await saveBudget({ id: budgetId || editId, client, clientAddress, items, total, layout, primaryColor, validityDays });
           localStorage.removeItem("budget_draft");
@@ -367,22 +311,10 @@ export default function NewBudget() {
   };
 
   const handleSaveBudget = async () => {
-    if (isLimitReached) return;
     if (!validateForm()) return;
 
     setLoadingSave(true);
     try {
-      // Dupla verificação de limite antes de salvar
-      if (!budgetId && !editId) {
-        const check = await checkPlanLimit();
-        if (!check.allowed) {
-          setLoadingSave(false);
-          setIsLimitReached(true);
-          toast.warning("Limite atingido. Faça upgrade para continuar.");
-          return;
-        }
-      }
-
       const budgetData = { id: budgetId || editId, client, clientAddress, items, total, layout, primaryColor, validityDays };
 
       const newId = await saveBudget(budgetData);
@@ -431,18 +363,6 @@ export default function NewBudget() {
         onCancel={() => setConfirmModal({ open: false, message: "", onConfirm: null })}
       />
 
-      {/* Modal Bloqueio (Popup) */}
-      {showUpgradeModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full text-center">
-            <div className="bg-yellow-100 text-yellow-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">🔒</div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">{modalMessage.title}</h2>
-            <p className="text-gray-600 mb-6">{modalMessage.text}</p>
-            <Link to="/app/subscription" className="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg mb-3">Ver Planos</Link>
-            <button onClick={() => setShowUpgradeModal(false)} className="text-gray-400 text-sm underline">Cancelar</button>
-          </div>
-        </div>
-      )}
 
       {/* Banner de rascunho restaurado */}
       {draftRestored && (
@@ -476,10 +396,6 @@ export default function NewBudget() {
         </div>
 
         <div className="flex items-center gap-3">
-          <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase hidden md:inline-block ${userPlan === 'pro' || userPlan === 'annual' ? 'bg-purple-100 text-purple-700' : userPlan === 'starter' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
-            Plano {userPlan === 'starter' ? 'Iniciante' : (userPlan === 'pro' || userPlan === 'annual') ? 'Pro' : 'Grátis'}
-          </span>
-
           <button onClick={handleClearForm} className="flex items-center gap-2 bg-white border border-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm font-bold hover:bg-red-50 hover:text-red-600 transition shadow-sm">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
             Limpar / Novo
@@ -497,21 +413,19 @@ export default function NewBudget() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nome *</label>
                 <input
-                  className={`w-full p-2.5 border rounded-lg outline-none focus:border-blue-500 transition ${isLimitReached ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                  className={`w-full p-2.5 border rounded-lg outline-none focus:border-blue-500 transition`}
                   placeholder="Ex: João da Silva"
                   value={client}
                   onChange={(e) => setClient(e.target.value)}
-                  disabled={isLimitReached}
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Endereço</label>
                 <input
-                  className={`w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:border-blue-500 transition ${isLimitReached ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                  className={`w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:border-blue-500 transition`}
                   placeholder="Rua, Bairro..."
                   value={clientAddress}
                   onChange={(e) => setClientAddress(e.target.value)}
-                  disabled={isLimitReached}
                 />
               </div>
             </div>
@@ -521,11 +435,7 @@ export default function NewBudget() {
             <h2 className="text-lg font-bold text-gray-700 mb-4 border-b pb-2">2. Itens</h2>
             <div className="mb-6 bg-gray-50 p-4 rounded-lg border border-dashed border-gray-300">
               <label className="block text-sm font-medium text-gray-600 mb-2">Item rápido:</label>
-              {isLimitReached ? (
-                <div className="text-center text-gray-400 py-2 text-sm italic">Adição bloqueada pelo limite do plano.</div>
-              ) : (
-                <ProductSelector products={products} onSelect={handleProductSelect} />
-              )}
+              <ProductSelector products={products} onSelect={handleProductSelect} />
             </div>
 
             {/* Cabeçalho das colunas (só desktop) */}
@@ -544,7 +454,7 @@ export default function NewBudget() {
                 <div className="w-20 text-right">
                   <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Subtotal</span>
                 </div>
-                {!isLimitReached && <div className="w-9" />}
+                <div className="w-9" />
               </div>
             )}
 
@@ -556,18 +466,15 @@ export default function NewBudget() {
                     {/* Número do item */}
                     <div className="flex items-center gap-2 px-3 pt-2.5 md:hidden">
                       <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">Item {index + 1}</span>
-                      {!isLimitReached && (
-                        <button onClick={() => removeItem(item.id)} className="ml-auto text-gray-300 hover:text-red-500 p-1 transition">
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                        </button>
-                      )}
+                      <button onClick={() => removeItem(item.id)} className="ml-auto text-gray-300 hover:text-red-500 p-1 transition">
+                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
                     </div>
                     {/* Mobile: layout em grid */}
                     <div className="md:hidden grid grid-cols-2 gap-2 p-3 pt-1.5">
                       <div className="col-span-2">
                         <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Descrição do serviço / produto</label>
                         <input
-                          disabled={isLimitReached}
                           className="w-full p-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-blue-500 bg-gray-50"
                           placeholder="Ex: Instalação elétrica"
                           value={item.description}
@@ -577,7 +484,6 @@ export default function NewBudget() {
                       <div>
                         <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Quantidade</label>
                         <input
-                          disabled={isLimitReached}
                           type="number"
                           min="1"
                           className="w-full p-2.5 border border-gray-200 rounded-lg text-sm text-center outline-none focus:border-blue-500 bg-gray-50"
@@ -588,7 +494,6 @@ export default function NewBudget() {
                       <div>
                         <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Preço unitário (R$)</label>
                         <input
-                          disabled={isLimitReached}
                           type="number"
                           min="0"
                           step="0.01"
@@ -612,7 +517,6 @@ export default function NewBudget() {
                       <span className="text-gray-300 text-xs w-6 text-center font-bold">{index + 1}</span>
                       <div className="flex-grow">
                         <input
-                          disabled={isLimitReached}
                           className="w-full p-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-blue-500 bg-gray-50"
                           placeholder="Descrição do serviço ou produto"
                           value={item.description}
@@ -621,7 +525,6 @@ export default function NewBudget() {
                       </div>
                       <div className="w-24">
                         <input
-                          disabled={isLimitReached}
                           type="number"
                           min="1"
                           className="w-full p-2 border border-gray-200 rounded-lg text-sm text-center outline-none focus:border-blue-500 bg-gray-50"
@@ -631,7 +534,6 @@ export default function NewBudget() {
                       </div>
                       <div className="w-32">
                         <input
-                          disabled={isLimitReached}
                           type="number"
                           min="0"
                           step="0.01"
@@ -646,20 +548,16 @@ export default function NewBudget() {
                           {lineTotal > 0 ? lineTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
                         </span>
                       </div>
-                      {!isLimitReached && (
-                        <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition">
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                        </button>
-                      )}
+                      <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition">
+                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            {!isLimitReached && (
-              <button onClick={addEmptyItem} className="mt-4 flex items-center gap-2 text-sm font-semibold text-blue-600 hover:bg-blue-50 px-3 py-2 rounded transition">+ Item Manual</button>
-            )}
+            <button onClick={addEmptyItem} className="mt-4 flex items-center gap-2 text-sm font-semibold text-blue-600 hover:bg-blue-50 px-3 py-2 rounded transition">+ Item Manual</button>
           </div>
         </div>
 
@@ -670,44 +568,28 @@ export default function NewBudget() {
 
             {saveFeedback && <div className="bg-green-100 text-green-700 text-sm p-3 rounded mb-4 text-center font-bold animate-fade-in-down">{saveFeedback}</div>}
 
-            {/* CARD DE BLOQUEIO (SE LIMITE ATINGIDO) */}
-            {isLimitReached ? (
-              <div className="bg-orange-50 border-2 border-orange-200 rounded-xl p-6 text-center shadow-sm animate-fade-in-up">
-                <div className="bg-orange-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl text-orange-600">🔒</div>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">{limitDetails.title}</h3>
-                <p className="text-gray-600 text-sm mb-6">{limitDetails.msg}</p>
-                <Link to="/app/subscription" className="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow-lg mb-2 transform transition hover:-translate-y-1">
-                  Fazer Upgrade Agora
-                </Link>
-                <p className="text-xs text-gray-400">Libere acesso imediato.</p>
-              </div>
-            ) : (
               <>
                 <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2 flex justify-between">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Modelo do PDF
-                    {userPlan === 'starter' && <span className="text-xs text-orange-500 font-bold">Restrito</span>}
                   </label>
                   <div className="grid grid-cols-2 gap-3">
-                    <button onClick={() => handleSetLayout("modern")} className={`p-3 rounded-lg border-2 text-left transition-all ${layout === "modern" ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-gray-200 hover:border-blue-300"}`}>
+                    <button onClick={() => setLayout("modern")} className={`p-3 rounded-lg border-2 text-left transition-all ${layout === "modern" ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-gray-200 hover:border-blue-300"}`}>
                       <div className="h-2 w-full bg-blue-500 rounded-full mb-2"></div>
                       <span className="text-xs font-bold text-gray-700">Moderno</span>
                     </button>
 
-                    <button onClick={() => handleSetLayout("executive")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "executive" ? "border-blue-600 bg-blue-50" : "border-gray-200"} ${isLayoutLocked("executive") ? "opacity-50 cursor-not-allowed bg-gray-50" : "hover:border-blue-300"}`}>
-                      {isLayoutLocked("executive") && <div className="absolute top-1 right-1 text-lg">🔒</div>}
+                    <button onClick={() => setLayout("executive")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "executive" ? "border-blue-600 bg-blue-50" : "border-gray-200"} hover:border-blue-300`}>
                       <div className="h-4 w-full bg-gray-800 rounded mb-2"></div>
                       <span className="text-xs font-bold text-gray-700">Executivo</span>
                     </button>
 
-                    <button onClick={() => handleSetLayout("minimal")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "minimal" ? "border-blue-600 bg-blue-50" : "border-gray-200"} ${isLayoutLocked("minimal") ? "opacity-50 cursor-not-allowed bg-gray-50" : "hover:border-blue-300"}`}>
-                      {isLayoutLocked("minimal") && <div className="absolute top-1 right-1 text-lg">🔒</div>}
+                    <button onClick={() => setLayout("minimal")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "minimal" ? "border-blue-600 bg-blue-50" : "border-gray-200"} hover:border-blue-300`}>
                       <div className="h-2 w-1/2 bg-gray-300 rounded-full mb-2"></div>
                       <span className="text-xs font-bold text-gray-700">Clean</span>
                     </button>
 
-                    <button onClick={() => handleSetLayout("classic")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "classic" ? "border-blue-600 bg-blue-50" : "border-gray-200"} ${isLayoutLocked("classic") ? "opacity-50 cursor-not-allowed bg-gray-50" : "hover:border-blue-300"}`}>
-                      {isLayoutLocked("classic") && <div className="absolute top-1 right-1 text-lg">🔒</div>}
+                    <button onClick={() => setLayout("classic")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "classic" ? "border-blue-600 bg-blue-50" : "border-gray-200"} hover:border-blue-300`}>
                       <div className="border border-gray-400 h-4 w-full mb-2 px-1"></div>
                       <span className="text-xs font-bold text-gray-700">Clássico</span>
                     </button>
@@ -838,7 +720,6 @@ export default function NewBudget() {
                   </p>
                 )}
               </>
-            )}
           </div>
         </div>
       </div>

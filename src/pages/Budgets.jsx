@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getBudgets, deleteBudget, toggleBudgetPublic, updateBudgetStatus, duplicateBudget, getUserPlan } from "../services/budgetService";
+import { getBudgets, deleteBudget, toggleBudgetPublic, updateBudgetStatus, duplicateBudget } from "../services/budgetService";
 import { useToast } from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
 
@@ -15,13 +15,11 @@ export default function Budgets() {
   const [sortBy, setSortBy] = useState("date_desc");
   const [viewBudget, setViewBudget] = useState(null); // modal de detalhes
   const [copiedId, setCopiedId] = useState(null); // feedback inline do botão compartilhar
-  const [plan, setPlan] = useState("free");
   const [statusDropdown, setStatusDropdown] = useState(null); // id do orçamento com dropdown aberto
   const statusDropdownRef = useRef(null);
 
   useEffect(() => {
     fetchBudgets();
-    getUserPlan().then(setPlan);
   }, []);
 
   // Fecha dropdown de status ao clicar fora
@@ -135,10 +133,6 @@ export default function Budgets() {
   };
 
   const ensurePublicLink = async (budget) => {
-    if (plan === "free") {
-      toast.warning("Link público é uma funcionalidade PRO. Faça upgrade para compartilhar orçamentos com seus clientes.");
-      return null;
-    }
     if (!budget.is_public) {
       try {
         await toggleBudgetPublic(budget.id, true);

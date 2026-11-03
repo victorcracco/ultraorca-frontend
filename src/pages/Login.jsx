@@ -178,9 +178,9 @@ export default function Login() {
                 <div className="text-xs text-blue-200">Acesse e edite</div>
              </div>
              <div className="bg-white/10 backdrop-blur-sm p-4 rounded-xl border border-white/10">
-                <div className="text-2xl mb-2">💎</div>
-                <div className="font-bold">Assinatura</div>
-                <div className="text-xs text-blue-200">Gerencie seu plano</div>
+                <div className="text-2xl mb-2">🏢</div>
+                <div className="font-bold">Dados da Empresa</div>
+                <div className="text-xs text-blue-200">Logo e contato no PDF</div>
              </div>
           </div>
         </div>
