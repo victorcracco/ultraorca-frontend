@@ -33,7 +33,7 @@ NODE_MAJOR=$(command -v node >/dev/null && node -p 'process.versions.node.split(
 if [ "$NODE_MAJOR" -lt 20 ]; then
   $SUDO apt-get update -qq
   $SUDO apt-get install -y -qq curl ca-certificates
-  curl -fsSL https://deb.nodesource.com/setup_22.x | $SUDO -E bash -
+  curl -fsSL https://deb.nodesource.com/setup_22.x | ${SUDO:+$SUDO -E} bash -
   $SUDO apt-get install -y -qq nodejs
 fi
 $SUDO apt-get install -y -qq git cron fonts-noto-color-emoji > /dev/null
