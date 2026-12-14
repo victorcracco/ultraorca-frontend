@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #cbd5e1; display: flex; flex-direction: column; gap: 24px; padding: 24px; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+.slide { width: 1080px; height: 1080px; position: relative; overflow: hidden; flex-shrink: 0; }
+
+.tag { display: inline-flex; padding: 10px 24px; border-radius: 50px; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; width: fit-content; }
+.brand-sm { font-size: 22px; font-weight: 700; color: #e2e8f0; }
+
+/* S1 HOOK */
+.s1 { background: white; display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 36px; }
+.s1 .tag { background: #fef9c3; color: #854d0e; }
+.s1 h1 { font-size: 78px; font-weight: 900; color: #0f172a; line-height: 1.05; letter-spacing: -2px; }
+.s1 h1 span { color: #eab308; }
+.s1 .sub { font-size: 30px; color: #64748b; line-height: 1.5; }
+.s1 .bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.s1 .swipe { font-size: 24px; color: #94a3b8; }
+.s1 .brand-sm { color: #e2e8f0; }
+
+/* S2 ERRO COMUM */
+.s2 { background: #fef2f2; display: flex; flex-direction: column; padding: 80px 90px; gap: 40px; }
+.s2 .label { font-size: 24px; font-weight: 700; color: #ef4444; text-transform: uppercase; letter-spacing: 3px; }
+.s2 h2 { font-size: 60px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+.bad-box { background: white; border-radius: 20px; padding: 40px; flex: 1; display: flex; flex-direction: column; gap: 20px; justify-content: center; border: 2px solid #fecaca; }
+.bad-scene { font-size: 26px; color: #475569; line-height: 1.6; font-style: italic; }
+.bad-result { font-size: 26px; font-weight: 700; color: #ef4444; display: flex; align-items: center; gap: 12px; }
+.s2 .note { font-size: 26px; color: #991b1b; font-weight: 600; text-align: center; }
+
+/* S3 - O QUE O DESCONTO COMUNICA */
+.s3 { background: white; display: flex; flex-direction: column; padding: 80px 90px; gap: 40px; }
+.s3 h2 { font-size: 58px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+.message-list { display: flex; flex-direction: column; gap: 22px; flex: 1; justify-content: center; }
+.msg-item { display: flex; gap: 20px; align-items: flex-start; background: #f8fafc; border-radius: 16px; padding: 24px 28px; }
+.msg-icon { font-size: 32px; flex-shrink: 0; }
+.msg-text { font-size: 27px; color: #334155; line-height: 1.4; }
+.msg-text strong { color: #0f172a; }
+.s3 .brand-sm { text-align: right; }
+
+/* S4 - COMO RESPONDER */
+.s4 { background: #f0fdf4; display: flex; flex-direction: column; padding: 80px 90px; gap: 36px; }
+.s4 .label { font-size: 24px; font-weight: 700; color: #16a34a; text-transform: uppercase; letter-spacing: 3px; }
+.s4 h2 { font-size: 60px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+.script-box { background: white; border-radius: 20px; padding: 36px; border-left: 6px solid #16a34a; flex: 1; display: flex; flex-direction: column; gap: 20px; justify-content: center; }
+.script-label { font-size: 20px; font-weight: 700; color: #16a34a; text-transform: uppercase; letter-spacing: 2px; }
+.script-text { font-size: 28px; color: #1e293b; line-height: 1.6; font-style: italic; }
+.s4 .tip { font-size: 24px; color: #166534; background: #dcfce7; border-radius: 14px; padding: 18px 24px; font-weight: 500; }
+
+/* S5 - QUANDO ACEITAR */
+.s5 { background: #0f172a; display: flex; flex-direction: column; padding: 80px 90px; gap: 36px; }
+.s5 h2 { font-size: 58px; font-weight: 900; color: white; line-height: 1.1; }
+.two-col { display: flex; gap: 24px; flex: 1; }
+.col { flex: 1; border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
+.col.red { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); }
+.col.green { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); }
+.col-header { font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+.col.red .col-header { color: #ef4444; }
+.col.green .col-header { color: #22c55e; }
+.col-item { font-size: 23px; color: #94a3b8; line-height: 1.4; display: flex; gap: 10px; }
+.col-item::before { content: '•'; flex-shrink: 0; }
+.s5 .brand-sm { color: #1e293b; }
+
+/* S6 CTA */
+.s6 { background: linear-gradient(145deg, #854d0e, #92400e); display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s6 h2 { font-size: 74px; font-weight: 900; color: white; line-height: 1.1; letter-spacing: -2px; }
+.s6 .sub { font-size: 28px; color: #fde68a; line-height: 1.5; }
+.s6 .btn { background: white; color: #92400e; padding: 24px 52px; border-radius: 50px; font-size: 28px; font-weight: 800; display: inline-block; width: fit-content; box-shadow: 0 8px 30px rgba(0,0,0,0.25); margin-top: 8px; }
+.s6 .handle { font-size: 22px; color: #78350f; }
+</style>
+</head>
+<body>
+
+<div class="slide s1">
+  <div class="tag">Negociação</div>
+  <h1>O cliente pediu<br><span>desconto.</span><br>Faça isso.</h1>
+  <p class="sub">Não o que você normalmente faz. Tem uma resposta<br>certa — e ela não é baixar o preço.</p>
+  <div class="bottom">
+    <div class="swipe">Deslize para aprender →</div>
+    <div class="brand-sm">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide s2">
+  <div class="label">O erro comum</div>
+  <h2>O que a maioria<br>dos prestadores faz:</h2>
+  <div class="bad-box">
+    <div class="script-label" style="color:#ef4444">A cena</div>
+    <div class="bad-scene">"Achei caro. Você não consegue fazer por R$ 250?"<br><br>"É... tudo bem, pode ser R$ 250 então."</div>
+    <div class="bad-result">❌ Você acabou de comunicar que o preço original era falso.</div>
+  </div>
+  <div class="note">Quem cede imediatamente perde a credibilidade — não só o dinheiro.</div>
+</div>
+
+<div class="slide s3">
+  <h2>O que um desconto<br>imediato comunica<br>ao cliente:</h2>
+  <div class="message-list">
+    <div class="msg-item"><span class="msg-icon">🤥</span><span class="msg-text"><strong>Que o preço original era inflado.</strong> "Se ele cedeu fácil, cobraram mais caro do que deveriam."</span></div>
+    <div class="msg-item"><span class="msg-icon">📉</span><span class="msg-text"><strong>Que seu serviço vale menos.</strong> "Se o trabalho tivesse valor, ele não cederia tão rápido."</span></div>
+    <div class="msg-item"><span class="msg-icon">🔄</span><span class="msg-text"><strong>Que você sempre tem margem.</strong> "Na próxima obra também vou pedir desconto."</span></div>
+  </div>
+  <div class="brand-sm" style="text-align:right">@ultraorcabr</div>
+</div>
+
+<div class="slide s4">
+  <div class="label">A resposta certa</div>
+  <h2>O que falar quando<br>o cliente pede desconto:</h2>
+  <div class="script-box">
+    <div class="script-label">Script</div>
+    <div class="script-text">"Entendo que o valor pesa. O meu preço foi calculado considerando o material, minha mão de obra e a qualidade do resultado. Posso não conseguir reduzir sem comprometer o serviço — mas me conta o que seria viável pra você e a gente vê o que dá pra ajustar no escopo."</div>
+  </div>
+  <div class="tip">💡 Negocie o escopo, não o preço. Retire um item. Não corte a margem.</div>
+</div>
+
+<div class="slide s5">
+  <h2>Quando aceitar e quando<br>segurar o preço:</h2>
+  <div class="two-col">
+    <div class="col red">
+      <div class="col-header">❌ Não ceda se...</div>
+      <div class="col-item">O cliente não deu razão — só pediu por pedir</div>
+      <div class="col-item">Já está no limite da sua margem</div>
+      <div class="col-item">É um cliente novo sem histórico</div>
+      <div class="col-item">O desconto é maior que 15%</div>
+    </div>
+    <div class="col green">
+      <div class="col-header">✅ Pode ceder se...</div>
+      <div class="col-item">Há potencial de serviços recorrentes</div>
+      <div class="col-item">Você tira um item do escopo</div>
+      <div class="col-item">É pagamento à vista vs. parcelado</div>
+      <div class="col-item">É cliente de longa data e fiel</div>
+    </div>
+  </div>
+  <div class="brand-sm">@ultraorcabr</div>
+</div>
+
+<div class="slide s6">
+  <h2>Quem negocia<br>bem, cobra<br>bem.</h2>
+  <p class="sub">Começa pelo orçamento. Um PDF profissional<br>reduz pedidos de desconto na raiz.</p>
+  <div class="btn">→ Gere seu orçamento grátis</div>
+  <p style="font-size:24px;color:#fde68a">ultraorca.com.br</p>
+  <div class="handle">@ultraorcabr</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "ultraorca-instagram",
+  "private": true,
+  "description": "Posts automáticos do @ultraorcabr (stories diários + feed 2x por semana).",
+  "scripts": {
+    "calendario": "node plan.cjs",
+    "previa": "node preview.cjs",
+    "story": "node autopost.cjs --slot story",
+    "feed": "node autopost.cjs --slot feed"
+  },
+  "dependencies": {
+    "playwright": "1.66.0"
+  }
+}

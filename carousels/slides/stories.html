@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #94a3b8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 24px;
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+.slide {
+  width: 1080px;
+  height: 1920px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 110px 90px 100px;
+}
+
+/* ─── BACKGROUNDS ─── */
+.bg-navy   { background: #0f172a; }
+.bg-black  { background: #09090b; }
+.bg-white  { background: #ffffff; }
+.bg-blue   { background: linear-gradient(155deg, #1e3a8a 0%, #2563eb 60%, #1d4ed8 100%); }
+.bg-dkgreen{ background: #052e16; }
+.bg-lblue  { background: #eff6ff; }
+.bg-lyellow{ background: #fefce8; }
+.bg-lgreen { background: #f0fdf4; }
+
+/* ─── TAG PILL ─── */
+.tag {
+  display: inline-flex;
+  padding: 14px 32px;
+  border-radius: 50px;
+  font-size: 26px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  width: fit-content;
+  margin-bottom: 64px;
+  flex-shrink: 0;
+}
+/* light backgrounds */
+.tag-blue   { background: #dbeafe; color: #1d4ed8; }
+.tag-orange { background: #ffedd5; color: #c2410c; }
+.tag-green  { background: #dcfce7; color: #15803d; }
+.tag-yellow { background: #fef9c3; color: #854d0e; }
+.tag-sky    { background: #e0f2fe; color: #0369a1; }
+/* dark backgrounds */
+.tag-dk-blue   { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.tag-dk-green  { background: rgba(34,197,94,0.15);  color: #4ade80; }
+.tag-dk-yellow { background: rgba(234,179,8,0.18);  color: #facc15; }
+.tag-dk-orange { background: rgba(249,115,22,0.18); color: #fb923c; }
+.tag-dk-purple { background: rgba(124,58,237,0.18); color: #a78bfa; }
+.tag-dk-red    { background: rgba(239,68,68,0.15);  color: #f87171; }
+.tag-dk-sky    { background: rgba(14,165,233,0.15); color: #38bdf8; }
+.tag-dk-white  { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); }
+
+/* ─── MAIN HEADING ─── */
+.h {
+  font-size: 82px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -2px;
+}
+.h-white { color: #ffffff; }
+.h-dark  { color: #0f172a; }
+.h-slate { color: #1e293b; }
+
+/* accents */
+.a-blue   { color: #2563eb; }
+.a-orange { color: #f97316; }
+.a-green  { color: #16a34a; }
+.a-yellow { color: #eab308; }
+.a-purple { color: #7c3aed; }
+.a-red    { color: #ef4444; }
+.a-sky    { color: #0ea5e9; }
+.a-lgreen { color: #22c55e; }
+.a-lorange{ color: #fb923c; }
+
+/* ─── SUPPORTING TEXT ─── */
+.sub {
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.55;
+  margin-top: 40px;
+  flex-shrink: 0;
+}
+.sub-gray  { color: #94a3b8; }
+.sub-slate { color: #64748b; }
+.sub-dark  { color: #475569; }
+
+/* ─── CONTENT BOX ─── */
+.box {
+  border-radius: 20px;
+  padding: 44px 48px;
+  margin-top: 52px;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.box-blue   { background: rgba(37,99,235,0.12);  color: #bfdbfe; border-left: 6px solid #2563eb; }
+.box-orange { background: rgba(249,115,22,0.12); color: #fed7aa; border-left: 6px solid #f97316; }
+.box-green  { background: rgba(22,163,74,0.12);  color: #bbf7d0; border-left: 6px solid #16a34a; }
+.box-yellow { background: rgba(234,179,8,0.12);  color: #fef08a; border-left: 6px solid #eab308; }
+.box-purple { background: rgba(124,58,237,0.12); color: #ddd6fe; border-left: 6px solid #7c3aed; }
+.box-sky    { background: rgba(14,165,233,0.12); color: #bae6fd; border-left: 6px solid #0ea5e9; }
+.box-light  { background: #f1f5f9; color: #1e293b; border-left: 6px solid #2563eb; }
+.box-light-o{ background: #fff7ed; color: #9a3412; border-left: 6px solid #f97316; }
+.box-light-g{ background: #f0fdf4; color: #14532d; border-left: 6px solid #16a34a; }
+
+/* ─── LIST ─── */
+.list { display: flex; flex-direction: column; gap: 28px; margin-top: 52px; flex-shrink: 0; }
+.li {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.li-arrow { flex-shrink: 0; margin-top: 2px; }
+.li-check { font-size: 32px; flex-shrink: 0; margin-top: 4px; }
+
+/* ─── POLL OPTIONS ─── */
+.poll { display: flex; flex-direction: column; gap: 24px; margin-top: 60px; flex-shrink: 0; }
+.opt {
+  border-radius: 20px;
+  padding: 40px 48px;
+  font-size: 36px;
+  font-weight: 700;
+  text-align: center;
+}
+.opt-light-a  { background: #0f172a; color: #ffffff; }
+.opt-light-b  { background: #f1f5f9; color: #0f172a; }
+.opt-dark-a   { background: rgba(255,255,255,0.14); color: #ffffff; border: 2px solid rgba(255,255,255,0.25); }
+.opt-dark-b   { background: rgba(255,255,255,0.06); color: #94a3b8; border: 2px solid rgba(255,255,255,0.1); }
+.opt-blue-a   { background: #2563eb; color: #ffffff; }
+.opt-blue-b   { background: rgba(37,99,235,0.15); color: #93c5fd; border: 2px solid rgba(37,99,235,0.3); }
+.opt-yellow-a { background: #eab308; color: #1c1917; }
+.opt-yellow-b { background: rgba(234,179,8,0.12); color: #facc15; border: 2px solid rgba(234,179,8,0.25); }
+.opt-orange-a { background: #f97316; color: #ffffff; }
+.opt-orange-b { background: rgba(249,115,22,0.12); color: #fb923c; border: 2px solid rgba(249,115,22,0.25); }
+.opt-red-a    { background: #ef4444; color: #ffffff; }
+.opt-red-b    { background: rgba(239,68,68,0.1); color: #f87171; border: 2px solid rgba(239,68,68,0.25); }
+.opt-red-c    { background: rgba(239,68,68,0.06); color: #fca5a5; border: 2px solid rgba(239,68,68,0.15); }
+
+/* ─── STAT ─── */
+.stat { font-size: 200px; font-weight: 900; line-height: 0.85; letter-spacing: -6px; }
+
+/* ─── HANDLE ─── */
+.handle {
+  font-size: 28px;
+  font-weight: 700;
+  margin-top: auto;
+  padding-top: 48px;
+  flex-shrink: 0;
+}
+.handle-white  { color: rgba(255,255,255,0.28); }
+.handle-gray   { color: #94a3b8; }
+.handle-slate  { color: #cbd5e1; }
+.handle-dark   { color: #cbd5e1; }
+
+/* ─── SPACER ─── */
+.flex1 { flex: 1; }
+
+/* ─── PLAN CARDS (dia 14) ─── */
+.plans { display: flex; flex-direction: column; gap: 20px; margin-top: 52px; flex-shrink: 0; }
+.plan-card {
+  border-radius: 20px;
+  padding: 32px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.plan-basic { background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.1); }
+.plan-mid   { background: #16a34a; }
+.plan-full  { background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.1); }
+.plan-name  { font-size: 30px; font-weight: 700; color: white; }
+.plan-desc  { font-size: 26px; color: rgba(255,255,255,0.55); margin-top: 4px; }
+.plan-badge { font-size: 22px; font-weight: 700; color: #86efac; background: rgba(22,163,74,0.25); padding: 8px 20px; border-radius: 50px; }
+.plan-mid .plan-badge { background: rgba(255,255,255,0.2); color: white; }
+
+/* ─── CTA BUTTON (dia 29) ─── */
+.btn-cta {
+  background: white;
+  color: #1d4ed8;
+  padding: 36px 60px;
+  border-radius: 50px;
+  font-size: 36px;
+  font-weight: 800;
+  text-align: center;
+  margin-top: 64px;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.3);
+  flex-shrink: 0;
+}
+
+/* ─── DIVIDER ─── */
+.div-dk { height: 2px; background: rgba(255,255,255,0.08); margin: 44px 0; border-radius: 2px; flex-shrink: 0; }
+.div-lt { height: 2px; background: rgba(15,23,42,0.08); margin: 44px 0; border-radius: 2px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════
+     STORY 01 — Enquete: cliente sumiu?
+════════════════════════════════ -->
+<div class="slide bg-white">
+  <div class="tag tag-blue">Enquete</div>
+  <div class="flex1 flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-dark">Você já mandou orçamento e o cliente <span class="a-blue">sumiu?</span></div>
+    <div class="sub sub-slate">Todo prestador já viveu isso. E quase ninguém sabe o que fazer.</div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-light-a">Sim, acontece sempre</div>
+    <div class="opt opt-light-b">Às vezes sim</div>
+  </div>
+  <div class="handle handle-gray">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 02 — Dica: prazo de validade
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-blue">Dica Rápida</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white">Nunca mande orçamento sem <span class="a-sky">prazo de validade.</span></div>
+  </div>
+  <div class="box box-blue">
+    💡 "Válido por 15 dias" cria urgência real e te protege da variação de preço de material. Sem isso, o cliente volta 2 meses depois cobrando o mesmo preço.
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 03 — Frase: cobrar barato
+════════════════════════════════ -->
+<div class="slide bg-black">
+  <div class="tag tag-dk-red">Reflexão</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;gap:16px;">
+    <div class="h h-white" style="font-size:90px;">Cobrar barato não garante o serviço.</div>
+    <div class="div-dk"></div>
+    <div class="h h-white" style="font-size:90px;">Garante o cliente <span class="a-red">errado.</span></div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 04 — Enquete: como manda orçamento
+════════════════════════════════ -->
+<div class="slide bg-lyellow">
+  <div class="tag tag-yellow">Enquete</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-slate">Como você manda seu orçamento <span class="a-yellow">hoje?</span></div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-light-a">WhatsApp ou PDF genérico</div>
+    <div class="opt opt-light-b">Sistema profissional</div>
+  </div>
+  <div class="handle handle-gray">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 05 — Dado: 7 em cada 10
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-red">Pergunta</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="stat a-red">2 dias</div>
+    <div class="h h-white" style="margin-top:40px;font-size:68px;">depois de mandar o orçamento, você volta a falar com o cliente?</div>
+    <div class="sub sub-gray">Um "oi, conseguiu ver?" educado resolve muita dúvida que o cliente não teve coragem de perguntar.</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 06 — Dica: explica o que inclui
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-green">Dica Rápida</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white">Antes de dar o preço, explica o que está <span class="a-lgreen">incluído.</span></div>
+  </div>
+  <div class="box box-green">
+    Quem entende o que está comprando briga menos por desconto. O detalhamento do serviço é a sua maior ferramenta de vendas.
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 07 — Reflexão: não foi por ser caro
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-sky">Reflexão</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;gap:28px;">
+    <div class="h h-white" style="font-size:72px;">Você não perdeu o cliente por ser caro.</div>
+    <div class="div-dk"></div>
+    <div class="h h-white" style="font-size:72px;">Perdeu porque o concorrente pareceu mais <span class="a-sky">profissional.</span></div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 08 — Enquete: quanto cobra por hora
+════════════════════════════════ -->
+<div class="slide bg-white">
+  <div class="tag tag-orange">Enquete</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-dark">Quanto você cobra por <span class="a-orange">hora</span> de trabalho?</div>
+    <div class="sub sub-slate">Não o valor — a pergunta é se você sabe exatamente de onde vem esse número.</div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-orange-a">Tenho o cálculo exato</div>
+    <div class="opt opt-orange-b">Chuto na hora</div>
+  </div>
+  <div class="handle handle-gray">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 09 — Dica: o que a hora precisa cobrir
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-orange">Dica Rápida</div>
+  <div class="h h-white" style="font-size:70px;">Sua hora precisa cobrir tudo isso:</div>
+  <div class="list">
+    <div class="li" style="color:#fed7aa;"><span class="li-arrow">→</span> Custo fixo mensal</div>
+    <div class="li" style="color:#fed7aa;"><span class="li-arrow">→</span> Impostos e taxas</div>
+    <div class="li" style="color:#fed7aa;"><span class="li-arrow">→</span> Dias sem serviço</div>
+    <div class="li" style="color:#fed7aa;"><span class="li-arrow">→</span> Lucro real</div>
+  </div>
+  <div class="box box-orange" style="margin-top:44px;">
+    Se não cobre os 4, você tá pagando pra trabalhar — sem perceber.
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 10 — Frase: desconto não fideliza
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-yellow">Mentalidade</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;gap:32px;">
+    <div class="h h-white" style="font-size:86px;"><span class="a-yellow">Desconto</span> não fideliza cliente.</div>
+    <div class="div-dk"></div>
+    <div class="h h-white" style="font-size:86px;">Qualidade e profissionalismo sim.</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 11 — Dica: resposta ao pedido de desconto
+════════════════════════════════ -->
+<div class="slide bg-white">
+  <div class="tag tag-blue">Dica Rápida</div>
+  <div class="h h-dark" style="font-size:72px;">Quando o cliente pedir desconto, responda isso:</div>
+  <div class="box box-light" style="margin-top:44px;font-size:36px;">
+    💬 "O que posso <strong>tirar</strong> do serviço pra caber no seu orçamento?"
+  </div>
+  <div class="sub sub-dark" style="margin-top:44px;">Ele raramente quer tirar algo. O pedido de desconto some — e você mantém sua margem.</div>
+  <div class="handle handle-gray">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 12 — Enquete: cobra visita técnica?
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-yellow">Enquete</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white">Você cobra a <span class="a-yellow">visita técnica?</span></div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-yellow-a">Sim, sempre cobro</div>
+    <div class="opt opt-yellow-b">Não, vai no grátis</div>
+    <div class="opt opt-dark-b">Depende do cliente</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 13 — Frase: preço que você tem medo
+════════════════════════════════ -->
+<div class="slide bg-black">
+  <div class="tag tag-dk-white">Mentalidade</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white" style="font-size:78px;">O preço que você tem medo de cobrar</div>
+    <div class="div-dk"></div>
+    <div class="h h-white" style="font-size:78px;">é exatamente o que o <span class="a-lgreen">cliente certo</span> vai pagar.</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 14 — Dica: 3 opções de orçamento
+════════════════════════════════ -->
+<div class="slide bg-dkgreen">
+  <div class="tag tag-dk-green">Dica Rápida</div>
+  <div class="h h-white" style="font-size:70px;">Apresente sempre <span class="a-lgreen">3 opções</span> de orçamento:</div>
+  <div class="plans">
+    <div class="plan-card plan-basic">
+      <div>
+        <div class="plan-name">Básico</div>
+        <div class="plan-desc">O mínimo necessário</div>
+      </div>
+      <div class="plan-badge">Opção 1</div>
+    </div>
+    <div class="plan-card plan-mid">
+      <div>
+        <div class="plan-name">Recomendado</div>
+        <div class="plan-desc">Melhor custo-benefício</div>
+      </div>
+      <div class="plan-badge">⭐ Ideal</div>
+    </div>
+    <div class="plan-card plan-full">
+      <div>
+        <div class="plan-name">Completo</div>
+        <div class="plan-desc">Solução total</div>
+      </div>
+      <div class="plan-badge">Opção 3</div>
+    </div>
+  </div>
+  <div class="sub" style="color:rgba(255,255,255,0.5);margin-top:40px;">O cliente sente que tem escolha. Você vende mais o do meio.</div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 15 — Enquete: maior desafio
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-red">Enquete</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white">Qual é seu maior desafio <span class="a-red">hoje?</span></div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-red-a">Conseguir clientes</div>
+    <div class="opt opt-red-b">Fechar o preço certo</div>
+    <div class="opt opt-red-c">Receber em dia</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 16 — Dica: follow-up 48h
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-sky">Dica Rápida</div>
+  <div class="h h-white" style="font-size:70px;">Mandou o orçamento? Entra em contato em <span class="a-sky">48 horas.</span></div>
+  <div class="sub sub-gray" style="margin-top:36px;">Não para cobrar resposta. Mas para tirar dúvida:</div>
+  <div class="box box-sky" style="margin-top:32px;">
+    💬 "Oi, você teve a chance de ver o orçamento? Fico à disposição para qualquer dúvida."
+  </div>
+  <div class="sub sub-gray" style="margin-top:36px;">Esse script fecha muito mais do que "E aí, fechou?"</div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 17 — Reflexão: cliente que decide só pelo preço
+════════════════════════════════ -->
+<div class="slide bg-dkgreen">
+  <div class="tag tag-dk-green">Reflexão</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;gap:32px;">
+    <div class="h h-white" style="font-size:80px;">Cliente que só decide pelo <span class="a-lgreen">preço</span></div>
+    <div class="div-dk"></div>
+    <div class="h h-white" style="font-size:80px;">não é o cliente que vai te <span class="a-lgreen">indicar</span> depois.</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 18 — Checklist: o que o orçamento tem que ter
+════════════════════════════════ -->
+<div class="slide bg-white">
+  <div class="tag tag-blue">Checklist</div>
+  <div class="h h-dark" style="font-size:68px;">O orçamento profissional tem que ter:</div>
+  <div class="list" style="margin-top:44px;">
+    <div class="li" style="color:#1e293b;"><span class="li-check">✅</span> Nome completo do cliente</div>
+    <div class="li" style="color:#1e293b;"><span class="li-check">✅</span> Descrição detalhada do serviço</div>
+    <div class="li" style="color:#1e293b;"><span class="li-check">✅</span> Prazo de execução</div>
+    <div class="li" style="color:#1e293b;"><span class="li-check">✅</span> Forma de pagamento</div>
+    <div class="li" style="color:#1e293b;"><span class="li-check">✅</span> Validade do orçamento</div>
+    <div class="li" style="color:#1e293b;"><span class="li-check">✅</span> Sua assinatura ou CNPJ</div>
+  </div>
+  <div class="sub sub-dark" style="margin-top:44px;">Sem isso, é só uma mensagem no WhatsApp.</div>
+  <div class="handle handle-gray">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 19 — Enquete: histórico de orçamentos
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-blue">Enquete</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white">Você tem <span class="a-sky">histórico</span> de todos os orçamentos que já fez?</div>
+    <div class="sub sub-gray">Saber o que você cotou, quando e pra quem é dinheiro que você não deixa na mesa.</div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-blue-a">Sim, tudo organizado</div>
+    <div class="opt opt-blue-b">Tá perdido por aí</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 20 — Frase: orçamento bem feito vende
+════════════════════════════════ -->
+<div class="slide bg-white">
+  <div class="tag tag-blue">Vendas</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-dark" style="font-size:96px;letter-spacing:-4px;line-height:1.0;">Um orçamento bem feito</div>
+    <div class="div-lt" style="margin:48px 0;"></div>
+    <div class="h h-dark" style="font-size:96px;letter-spacing:-4px;line-height:1.0;">vende antes de você <span class="a-blue">abrir a boca.</span></div>
+  </div>
+  <div class="handle handle-gray">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 21 — Dica: nunca negocie por WhatsApp
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-purple">Dica Rápida</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white">Nunca negocie preço por <span class="a-purple">WhatsApp.</span></div>
+    <div class="sub sub-gray" style="margin-top:40px;">Áudio vai, texto vai, print vai — e você sempre sai perdendo.</div>
+  </div>
+  <div class="box box-purple">
+    Negocie pessoalmente ou por chamada. Você fecha muito mais quando o cliente te ouve — não quando ele lê.
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 22 — Enquete: fase do negócio
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-yellow">Enquete</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white">Em que fase do seu negócio você está <span class="a-yellow">agora?</span></div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-yellow-a">Começando agora</div>
+    <div class="opt opt-yellow-b">Já tenho clientes fixos</div>
+    <div class="opt opt-dark-b">Quero escalar</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 23 — Dica: pedir avaliação
+════════════════════════════════ -->
+<div class="slide bg-white">
+  <div class="tag tag-orange">Dica Rápida</div>
+  <div class="h h-dark" style="font-size:72px;">Peça avaliação depois de <span class="a-orange">todo</span> serviço concluído.</div>
+  <div class="box box-light-o" style="margin-top:48px;">
+    💬 "Ficou satisfeito? Me manda um áudio que uso como indicação."
+  </div>
+  <div class="sub sub-dark" style="margin-top:44px;">Depoimento de cliente real convence mais do que qualquer propaganda sua.</div>
+  <div class="handle handle-gray">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 24 — Frase: autônomo que não controla números
+════════════════════════════════ -->
+<div class="slide bg-black">
+  <div class="tag tag-dk-red">Reflexão</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white" style="font-size:84px;">Autônomo que não controla os números</div>
+    <div class="div-dk"></div>
+    <div class="h h-white" style="font-size:84px;">trabalha para os outros <span class="a-red">sem saber.</span></div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 25 — Dica: separar 30%
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-green">Dica Rápida</div>
+  <div class="h h-white" style="font-size:72px;">Separe pelo menos <span class="a-lgreen">30%</span> de tudo que receber:</div>
+  <div class="list">
+    <div class="li" style="color:#bbf7d0;"><span class="li-arrow">→</span> Impostos e taxas</div>
+    <div class="li" style="color:#bbf7d0;"><span class="li-arrow">→</span> Reserva de emergência</div>
+    <div class="li" style="color:#bbf7d0;"><span class="li-arrow">→</span> Meses fracos</div>
+  </div>
+  <div class="box box-green" style="margin-top:48px;">
+    Quem não separa, não sobra. Simples assim.
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 26 — Enquete: usa ferramenta para orçamentos
+════════════════════════════════ -->
+<div class="slide bg-lblue">
+  <div class="tag tag-sky">Enquete</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-slate">Você usa alguma ferramenta pra controlar seus <span class="a-sky">orçamentos?</span></div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-light-a">Sim, tenho meu sistema</div>
+    <div class="opt opt-light-b">Ainda faço no papel ou WhatsApp</div>
+  </div>
+  <div class="handle handle-gray">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 27 — Frase: parecer profissional não é frescura
+════════════════════════════════ -->
+<div class="slide bg-black">
+  <div class="tag tag-dk-white">Mentalidade</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;gap:32px;">
+    <div class="h h-white" style="font-size:86px;">Parecer profissional não é frescura.</div>
+    <div class="div-dk"></div>
+    <div class="h h-white" style="font-size:86px;">É o motivo pelo qual o cliente escolhe <span style="color:#a78bfa;">você</span> e não o concorrente.</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 28 — Dica: portfólio de fotos
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-yellow">Dica Rápida</div>
+  <div class="h h-white" style="font-size:72px;">Crie um portfólio de fotos dos seus <span class="a-yellow">serviços.</span></div>
+  <div class="list">
+    <div class="li" style="color:#fef08a;"><span class="li-arrow">→</span> Antes e depois de cada obra</div>
+    <div class="li" style="color:#fef08a;"><span class="li-arrow">→</span> Mesmo que simples, com celular</div>
+    <div class="li" style="color:#fef08a;"><span class="li-arrow">→</span> Salve organizados por tipo de serviço</div>
+  </div>
+  <div class="box box-yellow" style="margin-top:44px;">
+    Imagem vende mais do que qualquer argumento. Mostre o trabalho — não só descreva.
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 29 — CTA: UltraOrça
+════════════════════════════════ -->
+<div class="slide bg-blue">
+  <div class="tag" style="background:rgba(255,255,255,0.15);color:white;">UltraOrça</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;gap:24px;">
+    <div class="h h-white" style="font-size:80px;">Orçamento profissional não precisa ser complicado.</div>
+    <div class="sub" style="color:rgba(255,255,255,0.75);">Precisa ser claro, rápido e confiável. É isso que o UltraOrça faz, direto do celular.</div>
+  </div>
+  <div class="box" style="background:rgba(255,255,255,0.12);border-left:6px solid rgba(255,255,255,0.5);color:white;">
+    ✓ PDF profissional &nbsp;·&nbsp; ✓ Aceite por link<br>✓ Recibo e controle do caixa &nbsp;·&nbsp; ✓ 5 orçamentos grátis por mês
+  </div>
+  <div class="btn-cta">→ Cria sua conta grátis</div>
+  <div class="handle" style="color:rgba(255,255,255,0.4);margin-top:48px;">@ultraorcabr · link na bio</div>
+</div>
+
+<!-- ════════════════════════════════
+     STORY 30 — Enquete final: conteúdo ajudou?
+════════════════════════════════ -->
+<div class="slide bg-navy">
+  <div class="tag tag-dk-blue">Enquete Final</div>
+  <div class="flex1" style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="h h-white">Esse conteúdo tem te <span class="a-sky">ajudado?</span></div>
+    <div class="sub sub-gray" style="margin-top:36px;">Sua resposta nos ajuda a criar mais conteúdo do que você realmente precisa.</div>
+  </div>
+  <div class="poll">
+    <div class="opt opt-blue-a">Muito! Continua assim</div>
+    <div class="opt opt-blue-b">Quero ver mais sobre...</div>
+  </div>
+  <div class="handle handle-white">@ultraorcabr</div>
+</div>
+
+</body>
+</html>

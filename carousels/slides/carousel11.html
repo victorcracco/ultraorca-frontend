@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #cbd5e1; display: flex; flex-direction: column; gap: 24px; padding: 24px; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+.slide { width: 1080px; height: 1080px; position: relative; overflow: hidden; flex-shrink: 0; }
+
+.s1 { background: white; display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s1 .big { position: absolute; font-size: 300px; font-weight: 900; color: #f0f9ff; right: 40px; bottom: 40px; line-height: 1; }
+.s1 .tag { position: relative; z-index: 1; display: inline-flex; background: #dbeafe; color: #1d4ed8; padding: 10px 24px; border-radius: 50px; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; width: fit-content; }
+.s1 h1 { position: relative; z-index: 1; font-size: 82px; font-weight: 900; color: #0f172a; line-height: 1.05; letter-spacing: -2px; }
+.s1 h1 span { color: #2563eb; }
+.s1 .sub { position: relative; z-index: 1; font-size: 28px; color: #64748b; line-height: 1.5; }
+.s1 .bottom { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; }
+.s1 .save { font-size: 24px; color: #94a3b8; display: flex; align-items: center; gap: 8px; }
+.s1 .brand { font-size: 22px; font-weight: 700; color: #e2e8f0; }
+
+/* Check slides */
+.ck { display: flex; flex-direction: column; padding: 72px 90px; gap: 28px; }
+.ck-counter { font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; }
+.ck-icon-big { font-size: 72px; }
+.ck-title { font-size: 62px; font-weight: 900; line-height: 1.1; letter-spacing: -1px; }
+.ck-desc { font-size: 28px; line-height: 1.55; flex: 1; }
+.ck-tip { border-radius: 16px; padding: 22px 26px; font-size: 24px; font-weight: 600; line-height: 1.4; display: flex; gap: 12px; align-items: flex-start; }
+.ck-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+.ck-n { font-size: 22px; font-weight: 600; }
+.ck-brand { font-size: 22px; font-weight: 700; }
+
+.c1 { background: white; }
+.c1 .ck-counter { color: #2563eb; }
+.c1 .ck-title { color: #0f172a; }
+.c1 .ck-desc { color: #475569; }
+.c1 .ck-tip { background: #eff6ff; color: #1e40af; border-left: 4px solid #2563eb; }
+.c1 .ck-n { color: #2563eb; }
+.c1 .ck-brand { color: #e2e8f0; }
+
+.c2 { background: #f0fdf4; }
+.c2 .ck-counter { color: #16a34a; }
+.c2 .ck-title { color: #0f172a; }
+.c2 .ck-desc { color: #475569; }
+.c2 .ck-tip { background: white; color: #14532d; border-left: 4px solid #16a34a; }
+.c2 .ck-n { color: #16a34a; }
+.c2 .ck-brand { color: #bbf7d0; }
+
+.c3 { background: white; }
+.c3 .ck-counter { color: #f59e0b; }
+.c3 .ck-title { color: #0f172a; }
+.c3 .ck-desc { color: #475569; }
+.c3 .ck-tip { background: #fffbeb; color: #92400e; border-left: 4px solid #f59e0b; }
+.c3 .ck-n { color: #f59e0b; }
+.c3 .ck-brand { color: #e2e8f0; }
+
+.c4 { background: #faf5ff; }
+.c4 .ck-counter { color: #7c3aed; }
+.c4 .ck-title { color: #0f172a; }
+.c4 .ck-desc { color: #475569; }
+.c4 .ck-tip { background: white; color: #4c1d95; border-left: 4px solid #7c3aed; }
+.c4 .ck-n { color: #7c3aed; }
+.c4 .ck-brand { color: #e9d5ff; }
+
+.c5 { background: white; }
+.c5 .ck-counter { color: #ef4444; }
+.c5 .ck-title { color: #0f172a; }
+.c5 .ck-desc { color: #475569; }
+.c5 .ck-tip { background: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444; }
+.c5 .ck-n { color: #ef4444; }
+.c5 .ck-brand { color: #e2e8f0; }
+
+.c6 { background: #f8fafc; }
+.c6 .ck-counter { color: #0ea5e9; }
+.c6 .ck-title { color: #0f172a; }
+.c6 .ck-desc { color: #475569; }
+.c6 .ck-tip { background: #f0f9ff; color: #0c4a6e; border-left: 4px solid #0ea5e9; }
+.c6 .ck-n { color: #0ea5e9; }
+.c6 .ck-brand { color: #e2e8f0; }
+
+/* S8 CTA */
+.s8 { background: #0f172a; display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s8 .tag { display: inline-flex; background: rgba(59,130,246,0.15); color: #3b82f6; padding: 10px 24px; border-radius: 50px; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; width: fit-content; }
+.s8 h2 { font-size: 72px; font-weight: 900; color: white; line-height: 1.1; letter-spacing: -2px; }
+.s8 .sub { font-size: 28px; color: #64748b; line-height: 1.5; }
+.s8 .btn { background: #2563eb; color: white; padding: 24px 52px; border-radius: 50px; font-size: 28px; font-weight: 800; display: inline-block; width: fit-content; box-shadow: 0 8px 30px rgba(37,99,235,0.35); margin-top: 8px; }
+.s8 .handle { font-size: 22px; color: #1e293b; }
+</style>
+</head>
+<body>
+
+<div class="slide s1">
+  <div class="big">✓</div>
+  <div class="tag">Checklist</div>
+  <h1>Antes de mandar<br>o orçamento,<br><span>confere isso.</span></h1>
+  <p class="sub">6 itens que separam um orçamento que fecha<br>de um que fica sem resposta.</p>
+  <div class="bottom">
+    <div class="save">💾 Salva esse post</div>
+    <div class="brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide ck c1">
+  <div class="ck-counter">Item 01 de 06</div>
+  <div class="ck-icon-big">🏢</div>
+  <div class="ck-title">Seus dados<br>de empresa.</div>
+  <div class="ck-desc">Nome, logo, CNPJ ou CPF e telefone. O cliente precisa saber com quem está negociando antes de ler qualquer número.</div>
+  <div class="ck-tip"><span>✓</span><span>Sem identificação, o orçamento parece anônimo. Identidade gera confiança — mesmo sem CNPJ.</span></div>
+  <div class="ck-bottom"><div class="ck-n">1 / 6</div><div class="ck-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide ck c2">
+  <div class="ck-counter">Item 02 de 06</div>
+  <div class="ck-icon-big">📅</div>
+  <div class="ck-title">Prazo de<br>validade.</div>
+  <div class="ck-desc">Coloque uma data de vencimento no orçamento — 10 a 15 dias é o ideal. Cria urgência real e protege você da variação de preços de material.</div>
+  <div class="ck-tip"><span>✓</span><span>Orçamento sem validade = o cliente volta meses depois cobrando o mesmo preço. Nunca mais.</span></div>
+  <div class="ck-bottom"><div class="ck-n">2 / 6</div><div class="ck-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide ck c3">
+  <div class="ck-counter">Item 03 de 06</div>
+  <div class="ck-icon-big">📋</div>
+  <div class="ck-title">Itens<br>detalhados.</div>
+  <div class="ck-desc">Liste cada serviço e material separado, com o valor individual. Transparência fecha negócio. "R$ 800 tudo incluso" abre margem para barganha e desconfiança.</div>
+  <div class="ck-tip"><span>✓</span><span>Itemizar não é dar mais informação — é mostrar que você fez as contas e sabe o que cobra.</span></div>
+  <div class="ck-bottom"><div class="ck-n">3 / 6</div><div class="ck-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide ck c4">
+  <div class="ck-counter">Item 04 de 06</div>
+  <div class="ck-icon-big">💳</div>
+  <div class="ck-title">Forma de<br>pagamento.</div>
+  <div class="ck-desc">PIX, cartão, boleto — e o modelo: 50% antes + 50% ao final, ou à vista com desconto. Definir isso no orçamento evita discussão na hora de receber.</div>
+  <div class="ck-tip"><span>✓</span><span>Quem define o modelo de pagamento primeiro, conduz a negociação. Não espere o cliente propor.</span></div>
+  <div class="ck-bottom"><div class="ck-n">4 / 6</div><div class="ck-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide ck c5">
+  <div class="ck-counter">Item 05 de 06</div>
+  <div class="ck-icon-big">⏱</div>
+  <div class="ck-title">Prazo de<br>execução.</div>
+  <div class="ck-desc">Informe quantos dias ou horas o serviço vai levar. O cliente precisa organizar a vida em torno da obra — quem dá essa previsibilidade, ganha pontos de confiança.</div>
+  <div class="ck-tip"><span>✓</span><span>Se o serviço atrasar, avisar com antecedência é profissional. Atrasar sem avisar destrói a reputação.</span></div>
+  <div class="ck-bottom"><div class="ck-n">5 / 6</div><div class="ck-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide ck c6">
+  <div class="ck-counter">Item 06 de 06</div>
+  <div class="ck-icon-big">🔗</div>
+  <div class="ck-title">Link de<br>aceite.</div>
+  <div class="ck-desc">Em vez de esperar o cliente responder a mensagem, envie um link onde ele acessa o orçamento completo e clica em "Aceitar" ou "Recusar". Você recebe a notificação em tempo real.</div>
+  <div class="ck-tip"><span>✓</span><span>O UltraOrça gera esse link automaticamente. O cliente não precisa baixar nada — abre no celular e decide.</span></div>
+  <div class="ck-bottom"><div class="ck-n">6 / 6</div><div class="ck-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide s8">
+  <div class="tag">Bônus</div>
+  <h2>O UltraOrça<br>faz tudo isso<br>automaticamente.</h2>
+  <p class="sub">Você só digita os valores. O sistema cuida do resto —<br>logo, CNPJ, validade, link de aceite, notificação.</p>
+  <div class="btn">→ Começar grátis agora</div>
+  <p style="font-size:22px;color:#334155">ultraorca.com.br</p>
+  <div class="handle">@ultraorcabr</div>
+</div>
+
+</body>
+</html>

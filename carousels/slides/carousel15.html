@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #cbd5e1; display: flex; flex-direction: column; gap: 24px; padding: 24px; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+.slide { width: 1080px; height: 1080px; position: relative; overflow: hidden; flex-shrink: 0; }
+
+.s1 { background: #0f172a; display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.blob { position: absolute; border-radius: 50%; opacity: 0.07; }
+.b1 { width: 700px; height: 700px; background: #f59e0b; top: -200px; right: -200px; }
+.s1 .tag { position: relative; z-index: 1; display: inline-flex; background: rgba(251,191,36,0.15); color: #fbbf24; padding: 10px 24px; border-radius: 50px; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; width: fit-content; }
+.s1 h1 { position: relative; z-index: 1; font-size: 76px; font-weight: 900; color: white; line-height: 1.05; letter-spacing: -2px; }
+.s1 h1 span { color: #fbbf24; }
+.s1 .sub { position: relative; z-index: 1; font-size: 28px; color: #475569; line-height: 1.5; max-width: 820px; }
+.s1 .bottom { position: relative; z-index: 1; display: flex; justify-content: space-between; }
+.s1 .swipe { font-size: 24px; color: #334155; }
+.s1 .brand { font-size: 22px; font-weight: 700; color: #1e293b; }
+
+/* Mudança template */
+.muda { display: flex; flex-direction: column; padding: 72px 90px; gap: 28px; }
+.m-num { font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; }
+.m-title { font-size: 64px; font-weight: 900; line-height: 1.1; letter-spacing: -1px; }
+.m-desc { font-size: 28px; line-height: 1.55; flex: 1; }
+.m-flip { display: flex; gap: 20px; align-items: stretch; }
+.m-from { flex: 1; border-radius: 16px; padding: 22px 24px; font-size: 22px; line-height: 1.4; }
+.m-arrow { font-size: 32px; font-weight: 700; align-self: center; }
+.m-to { flex: 1; border-radius: 16px; padding: 22px 24px; font-size: 22px; font-weight: 600; line-height: 1.4; }
+.m-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+.m-counter { font-size: 22px; font-weight: 600; }
+.m-brand { font-size: 22px; font-weight: 700; }
+
+.m1 { background: white; }
+.m1 .m-num { color: #f59e0b; }
+.m1 .m-title { color: #0f172a; }
+.m1 .m-desc { color: #475569; }
+.m1 .m-from { background: #fef2f2; color: #991b1b; }
+.m1 .m-arrow { color: #f59e0b; }
+.m1 .m-to { background: #f0fdf4; color: #166534; }
+.m1 .m-counter { color: #f59e0b; }
+.m1 .m-brand { color: #e2e8f0; }
+
+.m2 { background: #fffbeb; }
+.m2 .m-num { color: #d97706; }
+.m2 .m-title { color: #0f172a; }
+.m2 .m-desc { color: #475569; }
+.m2 .m-from { background: #fef2f2; color: #991b1b; }
+.m2 .m-arrow { color: #d97706; }
+.m2 .m-to { background: #f0fdf4; color: #166534; }
+.m2 .m-counter { color: #d97706; }
+.m2 .m-brand { color: #fde68a; }
+
+.m3 { background: white; }
+.m3 .m-num { color: #2563eb; }
+.m3 .m-title { color: #0f172a; }
+.m3 .m-desc { color: #475569; }
+.m3 .m-from { background: #fef2f2; color: #991b1b; }
+.m3 .m-arrow { color: #2563eb; }
+.m3 .m-to { background: #eff6ff; color: #1d4ed8; }
+.m3 .m-counter { color: #2563eb; }
+.m3 .m-brand { color: #e2e8f0; }
+
+.m4 { background: #f0fdf4; }
+.m4 .m-num { color: #16a34a; }
+.m4 .m-title { color: #0f172a; }
+.m4 .m-desc { color: #475569; }
+.m4 .m-from { background: #fef2f2; color: #991b1b; }
+.m4 .m-arrow { color: #16a34a; }
+.m4 .m-to { background: white; color: #166534; }
+.m4 .m-counter { color: #16a34a; }
+.m4 .m-brand { color: #bbf7d0; }
+
+/* s6 - o que muda na prática */
+.s6 { background: #0f172a; display: flex; flex-direction: column; padding: 72px 90px; gap: 28px; }
+.s6 .label { font-size: 24px; font-weight: 700; color: #fbbf24; text-transform: uppercase; letter-spacing: 3px; }
+.s6 h2 { font-size: 52px; font-weight: 900; color: white; line-height: 1.1; }
+.na-pratica { display: flex; flex-direction: column; gap: 16px; flex: 1; justify-content: center; }
+.np-item { display: flex; gap: 20px; align-items: flex-start; background: rgba(255,255,255,0.05); border-radius: 16px; padding: 22px 26px; }
+.np-from { flex: 1; }
+.np-fl { font-size: 16px; color: #ef4444; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.np-fv { font-size: 22px; color: #64748b; }
+.np-arr { font-size: 24px; color: #fbbf24; font-weight: 700; align-self: center; }
+.np-to { flex: 1; }
+.np-tl { font-size: 16px; color: #22c55e; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.np-tv { font-size: 22px; color: white; font-weight: 600; }
+.s6 .brand-sm { font-size: 22px; font-weight: 700; color: #1e293b; }
+
+/* s7 CTA */
+.s7 { background: linear-gradient(145deg, #78350f, #451a03); display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s7 h2 { font-size: 74px; font-weight: 900; color: white; line-height: 1.1; letter-spacing: -2px; }
+.s7 .sub { font-size: 28px; color: #fde68a; line-height: 1.5; }
+.s7 .btn { background: #f59e0b; color: white; padding: 24px 52px; border-radius: 50px; font-size: 28px; font-weight: 800; display: inline-block; width: fit-content; box-shadow: 0 8px 30px rgba(245,158,11,0.35); margin-top: 8px; }
+.s7 .handle { font-size: 22px; color: #78350f; }
+</style>
+</head>
+<body>
+
+<div class="slide s1">
+  <div class="blob b1"></div>
+  <div class="tag">Mentalidade</div>
+  <h1>De autônomo<br>para <span>empresa<br>de verdade.</span></h1>
+  <p class="sub">4 mudanças de mentalidade que separam quem trabalha por diária de quem constrói um negócio.</p>
+  <div class="bottom">
+    <div class="swipe">Deslize →</div>
+    <div class="brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide muda m1">
+  <div class="m-num">Mudança 01 de 04</div>
+  <div class="m-title">Do serviço<br>para o negócio.</div>
+  <div class="m-desc">Autônomo vende seu tempo. Empresa vende resultado. A mudança começa na forma como você apresenta o que faz — não apenas no preço.</div>
+  <div class="m-flip">
+    <div class="m-from">❌ "Faço instalação elétrica"</div>
+    <div class="m-arrow">→</div>
+    <div class="m-to">✅ "Entrego instalações seguras e dentro da norma, com garantia e orçamento no ato"</div>
+  </div>
+  <div class="m-bottom"><div class="m-counter">1 / 4</div><div class="m-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide muda m2">
+  <div class="m-num">Mudança 02 de 04</div>
+  <div class="m-title">Do feeling<br>para o número.</div>
+  <div class="m-desc">Empresa sabe exatamente quanto custa cada serviço, quanto lucra e quanto precisa faturar por mês. Autônomo improvisa. Qual dos dois consegue crescer?</div>
+  <div class="m-flip">
+    <div class="m-from">❌ "Acho que uns R$ 300 tá bom"</div>
+    <div class="m-arrow">→</div>
+    <div class="m-to">✅ "Material R$ 80 + 4h × R$ 40 + 25% margem = R$ 300. Exato."</div>
+  </div>
+  <div class="m-bottom"><div class="m-counter">2 / 4</div><div class="m-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide muda m3">
+  <div class="m-num">Mudança 03 de 04</div>
+  <div class="m-title">Da mensagem<br>para o documento.</div>
+  <div class="m-desc">Empresas documentam tudo. Orçamento por escrito, contrato claro, recibo de pagamento. Isso protege você juridicamente e aumenta a percepção de valor do cliente.</div>
+  <div class="m-flip">
+    <div class="m-from">❌ "Já falei o valor no WhatsApp"</div>
+    <div class="m-arrow">→</div>
+    <div class="m-to">✅ PDF com logo, CNPJ, itens, validade e aceite digital</div>
+  </div>
+  <div class="m-bottom"><div class="m-counter">3 / 4</div><div class="m-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide muda m4">
+  <div class="m-num">Mudança 04 de 04</div>
+  <div class="m-title">Da execução<br>para o processo.</div>
+  <div class="m-desc">Empresa tem processo: como recebe o cliente, como faz o diagnóstico, como entrega o orçamento, como faz o followup. Isso permite crescer sem depender só de você.</div>
+  <div class="m-flip">
+    <div class="m-from">❌ "Cada cliente é diferente, não tem como padronizar"</div>
+    <div class="m-arrow">→</div>
+    <div class="m-to">✅ Visita → Diagnóstico → PDF na hora → Link de aceite → Execução</div>
+  </div>
+  <div class="m-bottom"><div class="m-counter">4 / 4</div><div class="m-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide s6">
+  <div class="label">Na prática</div>
+  <h2>O que muda no<br>dia a dia:</h2>
+  <div class="na-pratica">
+    <div class="np-item">
+      <div class="np-from"><div class="np-fl">Antes</div><div class="np-fv">Preço no WhatsApp</div></div>
+      <div class="np-arr">→</div>
+      <div class="np-to"><div class="np-tl">Depois</div><div class="np-tv">PDF profissional com link de aceite</div></div>
+    </div>
+    <div class="np-item">
+      <div class="np-from"><div class="np-fl">Antes</div><div class="np-fv">Esperando resposta no WhatsApp</div></div>
+      <div class="np-arr">→</div>
+      <div class="np-to"><div class="np-tl">Depois</div><div class="np-tv">Notificação quando o cliente aceitou</div></div>
+    </div>
+    <div class="np-item">
+      <div class="np-from"><div class="np-fl">Antes</div><div class="np-fv">Preço baseado em feeling</div></div>
+      <div class="np-arr">→</div>
+      <div class="np-to"><div class="np-tl">Depois</div><div class="np-tv">Preço calculado com margem de lucro</div></div>
+    </div>
+    <div class="np-item">
+      <div class="np-from"><div class="np-fl">Antes</div><div class="np-fv">Parece autônomo</div></div>
+      <div class="np-arr">→</div>
+      <div class="np-to"><div class="np-tl">Depois</div><div class="np-tv">Parece empresa — com qualquer plano</div></div>
+    </div>
+  </div>
+  <div class="brand-sm">@ultraorcabr</div>
+</div>
+
+<div class="slide s7">
+  <h2>O primeiro passo<br>para parecer<br>empresa.</h2>
+  <p class="sub">Um orçamento profissional, feito no celular.<br>Com o UltraOrça: 5 orçamentos grátis por mês.</p>
+  <div class="btn">→ Começar agora</div>
+  <p style="font-size:22px;color:#fde68a">ultraorca.com.br</p>
+  <div class="handle">@ultraorcabr</div>
+</div>
+
+</body>
+</html>

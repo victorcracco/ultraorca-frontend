@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+.slide {
+  width: 1080px;
+  height: 1080px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* ───────────── SLIDE 1 — HOOK ───────────── */
+.s1 {
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 80px 90px;
+}
+.s1 .big7 {
+  position: absolute;
+  font-size: 600px;
+  font-weight: 900;
+  color: #eff6ff;
+  right: -40px;
+  top: -60px;
+  line-height: 1;
+  user-select: none;
+  z-index: 0;
+}
+.s1 .content { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+.s1 .tag {
+  display: inline-flex;
+  background: #dbeafe;
+  color: #1d4ed8;
+  padding: 10px 22px;
+  border-radius: 50px;
+  font-size: 22px;
+  font-weight: 700;
+  width: fit-content;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.s1 .main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.s1 h1 {
+  font-size: 82px;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.05;
+  letter-spacing: -2px;
+}
+.s1 h1 .accent { color: #2563eb; }
+.s1 .sub { font-size: 30px; color: #64748b; font-weight: 400; line-height: 1.4; }
+.s1 .bottom { display: flex; justify-content: space-between; align-items: center; }
+.s1 .save-hint { font-size: 26px; color: #94a3b8; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+.s1 .brand { font-size: 24px; font-weight: 700; color: #cbd5e1; }
+
+/* ───────────── SLIDE ERRO (template) ───────────── */
+.erro-slide {
+  display: flex;
+  flex-direction: column;
+  padding: 80px 90px;
+  gap: 40px;
+}
+.erro-num {
+  font-size: 28px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+}
+.erro-title {
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+.erro-desc {
+  font-size: 30px;
+  line-height: 1.55;
+  font-weight: 400;
+  flex: 1;
+}
+.erro-box {
+  border-radius: 18px;
+  padding: 26px 32px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.erro-box .icon { font-size: 30px; flex-shrink: 0; margin-top: 2px; }
+.erro-footer { display: flex; justify-content: space-between; align-items: center; }
+.erro-counter { font-size: 22px; font-weight: 600; }
+.brand-small { font-size: 22px; font-weight: 700; }
+
+/* Variações de cor por erro */
+.e1 { background: #fff; }
+.e1 .erro-num { color: #ef4444; }
+.e1 .erro-title { color: #0f172a; }
+.e1 .erro-desc { color: #475569; }
+.e1 .erro-box { background: #fef2f2; color: #991b1b; border-left: 5px solid #ef4444; }
+.e1 .erro-counter { color: #ef4444; }
+.e1 .brand-small { color: #e2e8f0; }
+
+.e2 { background: #fff7ed; }
+.e2 .erro-num { color: #f97316; }
+.e2 .erro-title { color: #0f172a; }
+.e2 .erro-desc { color: #475569; }
+.e2 .erro-box { background: white; color: #c2410c; border-left: 5px solid #f97316; }
+.e2 .erro-counter { color: #f97316; }
+.e2 .brand-small { color: #fed7aa; }
+
+.e3 { background: #fff; }
+.e3 .erro-num { color: #eab308; }
+.e3 .erro-title { color: #0f172a; }
+.e3 .erro-desc { color: #475569; }
+.e3 .erro-box { background: #fefce8; color: #854d0e; border-left: 5px solid #eab308; }
+.e3 .erro-counter { color: #eab308; }
+.e3 .brand-small { color: #e2e8f0; }
+
+.e4 { background: #f0fdf4; }
+.e4 .erro-num { color: #16a34a; }
+.e4 .erro-title { color: #0f172a; }
+.e4 .erro-desc { color: #475569; }
+.e4 .erro-box { background: white; color: #14532d; border-left: 5px solid #16a34a; }
+.e4 .erro-counter { color: #16a34a; }
+.e4 .brand-small { color: #bbf7d0; }
+
+.e5 { background: #faf5ff; }
+.e5 .erro-num { color: #7c3aed; }
+.e5 .erro-title { color: #0f172a; }
+.e5 .erro-desc { color: #475569; }
+.e5 .erro-box { background: white; color: #4c1d95; border-left: 5px solid #7c3aed; }
+.e5 .erro-counter { color: #7c3aed; }
+.e5 .brand-small { color: #e9d5ff; }
+
+.e6 { background: #fff; }
+.e6 .erro-num { color: #0ea5e9; }
+.e6 .erro-title { color: #0f172a; }
+.e6 .erro-desc { color: #475569; }
+.e6 .erro-box { background: #f0f9ff; color: #0c4a6e; border-left: 5px solid #0ea5e9; }
+.e6 .erro-counter { color: #0ea5e9; }
+.e6 .brand-small { color: #e2e8f0; }
+
+/* ───────────── SLIDE 8 — CTA ───────────── */
+.s8 {
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 90px;
+  gap: 36px;
+}
+.s8 .tag {
+  background: rgba(59,130,246,0.15);
+  color: #3b82f6;
+  padding: 10px 24px;
+  border-radius: 50px;
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.s8 h2 {
+  font-size: 76px;
+  font-weight: 900;
+  color: white;
+  line-height: 1.05;
+  letter-spacing: -2px;
+}
+.s8 .sub { font-size: 30px; color: #94a3b8; font-weight: 400; line-height: 1.5; }
+.s8 .plan-row {
+  display: flex;
+  gap: 20px;
+  width: 100%;
+}
+.plan-card {
+  flex: 1;
+  border-radius: 18px;
+  padding: 28px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.plan-card.highlight {
+  background: #2563eb;
+  border-color: transparent;
+}
+.plan-card:not(.highlight) {
+  background: rgba(255,255,255,0.05);
+}
+.plan-name { font-size: 18px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px; }
+.plan-card.highlight .plan-name { color: #bfdbfe; }
+.plan-price { font-size: 36px; font-weight: 900; color: white; margin: 8px 0 4px; }
+.plan-detail { font-size: 16px; color: #64748b; }
+.plan-card.highlight .plan-detail { color: #93c5fd; }
+.s8 .btn {
+  background: #2563eb;
+  color: white;
+  padding: 24px 52px;
+  border-radius: 50px;
+  font-size: 26px;
+  font-weight: 800;
+  display: inline-block;
+  box-shadow: 0 8px 30px rgba(37,99,235,0.4);
+}
+.s8 .handle { font-size: 22px; color: #334155; }
+</style>
+</head>
+<body>
+
+<!-- SLIDE 1 — HOOK -->
+<div class="slide s1">
+  <div class="big7">7</div>
+  <div class="content">
+    <div class="tag">Lista</div>
+    <div class="main">
+      <h1><span class="accent">7 erros</span> que fazem<br>você perder<br>clientes.</h1>
+      <p class="sub">Todo autônomo comete pelo menos 3.<br>Você comete quantos?</p>
+    </div>
+    <div class="bottom">
+      <div class="save-hint">💾 Salva esse carrossel</div>
+      <div class="brand">@ultraorcabr</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 2 — ERRO 1 -->
+<div class="slide erro-slide e1">
+  <div class="erro-num">Erro 01 de 06</div>
+  <div class="erro-title">Mandar o preço<br>no WhatsApp<br>sem formatação.</div>
+  <div class="erro-desc">
+    Uma mensagem de texto com valores soltos não parece um orçamento — parece um chute. O cliente não consegue entender o que está pagando e desconfia.
+  </div>
+  <div class="erro-box">
+    <span class="icon">💡</span>
+    <span>Um PDF com logo, CNPJ e itens separados transmite profissionalismo antes mesmo de você aparecer na obra.</span>
+  </div>
+  <div class="erro-footer">
+    <div class="erro-counter">1 / 6</div>
+    <div class="brand-small">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 3 — ERRO 2 -->
+<div class="slide erro-slide e2">
+  <div class="erro-num">Erro 02 de 06</div>
+  <div class="erro-title">Orçamento sem<br>prazo de validade.</div>
+  <div class="erro-desc">
+    Sem validade, o cliente vai pesquisar mais 5 concorrentes "com calma". Não tem urgência nenhuma para decidir. Ele volta 2 meses depois cobrando o mesmo preço.
+  </div>
+  <div class="erro-box">
+    <span class="icon">📅</span>
+    <span>Coloque sempre "Válido por 15 dias". Isso cria urgência real e protege você da variação de material.</span>
+  </div>
+  <div class="erro-footer">
+    <div class="erro-counter">2 / 6</div>
+    <div class="brand-small">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 4 — ERRO 3 -->
+<div class="slide erro-slide e3">
+  <div class="erro-num">Erro 03 de 06</div>
+  <div class="erro-title">Escrever "mais<br>ou menos" ou<br>"em torno de".</div>
+  <div class="erro-desc">
+    Preço vago convida o cliente a pedir desconto. Se você mesmo não tem certeza do valor, ele vai achar que tem margem para barganhar — e vai usar isso.
+  </div>
+  <div class="erro-box">
+    <span class="icon">🎯</span>
+    <span>Dê um número exato. Se houver variável, especifique: "O preço pode variar conforme metragem verificada no local."</span>
+  </div>
+  <div class="erro-footer">
+    <div class="erro-counter">3 / 6</div>
+    <div class="brand-small">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 5 — ERRO 4 -->
+<div class="slide erro-slide e4">
+  <div class="erro-num">Erro 04 de 06</div>
+  <div class="erro-title">Colocar só o<br>valor total sem<br>detalhar itens.</div>
+  <div class="erro-desc">
+    "R$ 800 o serviço completo" não diz nada. O cliente não sabe o que está pagando e fica desconfortável. A transparência fecha negócio — o mistério, não.
+  </div>
+  <div class="erro-box">
+    <span class="icon">📊</span>
+    <span>Liste cada serviço e material separado, com o valor de cada um. Quem explica, cobra mais caro e ainda fecha mais.</span>
+  </div>
+  <div class="erro-footer">
+    <div class="erro-counter">4 / 6</div>
+    <div class="brand-small">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 6 — ERRO 5 -->
+<div class="slide erro-slide e5">
+  <div class="erro-num">Erro 05 de 06</div>
+  <div class="erro-title">Orçamento sem<br>nome da empresa<br>ou CNPJ.</div>
+  <div class="erro-desc">
+    Um orçamento sem identificação parece uma nota de rodapé. O cliente compara você com outra empresa que mandou um PDF com logo e CNPJ. Adivinha quem passa mais credibilidade?
+  </div>
+  <div class="erro-box">
+    <span class="icon">🏢</span>
+    <span>Mesmo sem CNPJ, coloque seu nome completo, CPF (opcional), telefone e cidade. Identidade é confiança.</span>
+  </div>
+  <div class="erro-footer">
+    <div class="erro-counter">5 / 6</div>
+    <div class="brand-small">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 7 — ERRO 6 -->
+<div class="slide erro-slide e6">
+  <div class="erro-num">Erro 06 de 06</div>
+  <div class="erro-title">Mandar o orçamento<br>e nunca mais<br>dar retorno.</div>
+  <div class="erro-desc">
+    Você manda o PDF e fica esperando o cliente responder. O cliente ficou com dúvida mas não perguntou. Passou 3 dias. Ele contratou outra pessoa.
+  </div>
+  <div class="erro-box">
+    <span class="icon">📲</span>
+    <span>48h depois de enviar, mande uma mensagem simples: "Oi, você teve a chance de ver o orçamento? Fico à disposição para qualquer dúvida."</span>
+  </div>
+  <div class="erro-footer">
+    <div class="erro-counter">6 / 6</div>
+    <div class="brand-small">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 8 — CTA -->
+<div class="slide s8">
+  <div class="tag">Solução</div>
+  <h2>O UltraOrça<br>resolve tudo isso<br>automaticamente.</h2>
+  <p class="sub">PDF profissional, com logo, CNPJ, itens detalhados e validade.<br>Feito direto do celular.</p>
+  <div class="plan-row">
+    <div class="plan-card">
+      <div class="plan-name">Grátis</div>
+      <div class="plan-price">R$ 0</div>
+      <div class="plan-detail">5 orçamentos por mês, sem cartão</div>
+    </div>
+    <div class="plan-card highlight">
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">R$ 19,90/mês</div>
+      <div class="plan-detail">Ilimitado e sem a marca UltraOrça no PDF</div>
+    </div>
+  </div>
+  <div class="btn">→ Começar grátis agora</div>
+  <div class="handle">@ultraorcabr · ultraorca.com.br</div>
+</div>
+
+</body>
+</html>

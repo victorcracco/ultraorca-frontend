@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #cbd5e1; display: flex; flex-direction: column; gap: 24px; padding: 24px; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+.slide { width: 1080px; height: 1080px; position: relative; overflow: hidden; flex-shrink: 0; }
+
+/* S1 HOOK */
+.s1 { background: #000; display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 36px; }
+.s1 h1 { font-size: 84px; font-weight: 900; color: white; line-height: 1.0; letter-spacing: -2px; }
+.s1 h1 span { color: #a78bfa; }
+.s1 .sub { font-size: 30px; color: #475569; line-height: 1.5; max-width: 800px; }
+.s1 .brand-sm { position: absolute; bottom: 50px; right: 90px; font-size: 22px; font-weight: 700; color: #1e293b; }
+.blob { position: absolute; border-radius: 50%; opacity: 0.08; }
+.b1 { width: 700px; height: 700px; background: #7c3aed; top: -200px; right: -200px; }
+
+/* S2 - SINTOMAS */
+.s2 { background: #faf5ff; display: flex; flex-direction: column; padding: 80px 90px; gap: 40px; }
+.s2 .label { font-size: 24px; font-weight: 700; color: #7c3aed; text-transform: uppercase; letter-spacing: 3px; }
+.s2 h2 { font-size: 58px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+.symp-list { display: flex; flex-direction: column; gap: 18px; flex: 1; justify-content: center; }
+.symp { display: flex; gap: 16px; align-items: center; background: white; border-radius: 16px; padding: 22px 26px; border-left: 5px solid #7c3aed; }
+.symp-icon { font-size: 30px; }
+.symp-text { font-size: 26px; color: #1e293b; font-weight: 500; line-height: 1.3; }
+.s2 .brand-sm { color: #e9d5ff; text-align: right; }
+
+/* S3 - O QUE O PREÇO DIZ */
+.s3 { background: #0f172a; display: flex; flex-direction: column; padding: 80px 90px; gap: 40px; }
+.s3 h2 { font-size: 58px; font-weight: 900; color: white; line-height: 1.1; }
+.price-compare { display: flex; flex-direction: column; gap: 22px; flex: 1; justify-content: center; }
+.price-row { display: flex; gap: 20px; align-items: stretch; }
+.price-side { flex: 1; border-radius: 18px; padding: 28px 28px; display: flex; flex-direction: column; gap: 8px; }
+.price-side.low { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); }
+.price-side.high { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); }
+.price-val { font-size: 38px; font-weight: 900; }
+.price-side.low .price-val { color: #ef4444; }
+.price-side.high .price-val { color: #22c55e; }
+.price-msg { font-size: 22px; color: #64748b; line-height: 1.4; }
+.price-label { font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+.price-side.low .price-label { color: #ef4444; }
+.price-side.high .price-label { color: #22c55e; }
+.s3 .brand-sm { color: #1e293b; }
+
+/* S4 - MENTALIDADE */
+.s4 { background: white; display: flex; flex-direction: column; padding: 80px 90px; gap: 40px; }
+.s4 .label { font-size: 24px; font-weight: 700; color: #7c3aed; text-transform: uppercase; letter-spacing: 3px; }
+.s4 h2 { font-size: 58px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+.flip-box { display: flex; flex-direction: column; gap: 18px; flex: 1; justify-content: center; }
+.flip-item { display: flex; gap: 20px; align-items: flex-start; }
+.flip-from { flex: 1; background: #fef2f2; border-radius: 14px; padding: 20px 24px; font-size: 23px; color: #991b1b; line-height: 1.4; }
+.flip-arrow { font-size: 30px; align-self: center; color: #7c3aed; font-weight: 700; }
+.flip-to { flex: 1; background: #f0fdf4; border-radius: 14px; padding: 20px 24px; font-size: 23px; color: #166534; font-weight: 600; line-height: 1.4; }
+.s4 .brand-sm { color: #e2e8f0; text-align: right; }
+
+/* S5 - COMO SAIR DO CICLO */
+.s5 { background: #4c1d95; display: flex; flex-direction: column; padding: 80px 90px; gap: 40px; }
+.s5 h2 { font-size: 62px; font-weight: 900; color: white; line-height: 1.1; }
+.steps { display: flex; flex-direction: column; gap: 22px; flex: 1; justify-content: center; }
+.step { display: flex; gap: 24px; align-items: center; background: rgba(255,255,255,0.08); border-radius: 18px; padding: 26px 30px; }
+.step-n { font-size: 44px; font-weight: 900; color: #a78bfa; min-width: 60px; }
+.step-text { font-size: 26px; color: white; font-weight: 500; line-height: 1.3; }
+.s5 .brand-sm { color: #2e1065; }
+
+/* S6 CTA */
+.s6 { background: linear-gradient(145deg, #4c1d95, #1e1b4b); display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s6 h2 { font-size: 78px; font-weight: 900; color: white; line-height: 1.05; letter-spacing: -2px; }
+.s6 .sub { font-size: 28px; color: #a5b4fc; line-height: 1.5; }
+.s6 .btn { background: #a78bfa; color: white; padding: 24px 52px; border-radius: 50px; font-size: 28px; font-weight: 800; display: inline-block; width: fit-content; box-shadow: 0 8px 30px rgba(167,139,250,0.4); margin-top: 8px; }
+.s6 .handle { font-size: 22px; color: #1e1b4b; }
+</style>
+</head>
+<body>
+
+<div class="slide s1">
+  <div class="blob b1"></div>
+  <h1>Você cobra pelo<br>trabalho ou<br>pela <span>insegurança?</span></h1>
+  <p class="sub">A maioria dos autônomos cobra baseado no medo de perder o cliente — não no valor real do serviço.</p>
+  <div class="brand-sm">@ultraorcabr</div>
+</div>
+
+<div class="slide s2">
+  <div class="label">Os sintomas</div>
+  <h2>Você cobra por<br>insegurança se...</h2>
+  <div class="symp-list">
+    <div class="symp"><span class="symp-icon">😰</span><span class="symp-text">Já reduziu o preço antes de o cliente pedir</span></div>
+    <div class="symp"><span class="symp-icon">🤫</span><span class="symp-text">Tem vergonha de falar o valor em voz alta</span></div>
+    <div class="symp"><span class="symp-icon">🔄</span><span class="symp-text">Cobra valores diferentes para o mesmo serviço</span></div>
+    <div class="symp"><span class="symp-icon">📉</span><span class="symp-text">Sempre fecha o mês sem saber se cobrou certo</span></div>
+  </div>
+  <div class="brand-sm">@ultraorcabr</div>
+</div>
+
+<div class="slide s3">
+  <h2>O que o preço<br>que você cobra<br>diz sobre você:</h2>
+  <div class="price-compare">
+    <div class="price-row">
+      <div class="price-side low">
+        <div class="price-label">Preço baixo diz</div>
+        <div class="price-val">R$ 150</div>
+        <div class="price-msg">"Não tenho certeza do meu valor. Aceito o que vier."</div>
+      </div>
+      <div class="price-side high">
+        <div class="price-label">Preço justo diz</div>
+        <div class="price-val">R$ 320</div>
+        <div class="price-msg">"Sei o que o meu trabalho vale. Calculei direitinho."</div>
+      </div>
+    </div>
+    <div style="font-size:26px;color:#475569;text-align:center;padding:16px 0">
+      O cliente sente a diferença antes de ver o trabalho.
+    </div>
+  </div>
+  <div class="brand-sm">@ultraorcabr</div>
+</div>
+
+<div class="slide s4">
+  <div class="label">A virada de mentalidade</div>
+  <h2>Troca esses<br>pensamentos:</h2>
+  <div class="flip-box">
+    <div class="flip-item">
+      <div class="flip-from">"Se cobrar caro vou perder o cliente"</div>
+      <div class="flip-arrow">→</div>
+      <div class="flip-to">"Se cobrar justo, vou atrair o cliente certo"</div>
+    </div>
+    <div class="flip-item">
+      <div class="flip-from">"Meu concorrente cobra menos"</div>
+      <div class="flip-arrow">→</div>
+      <div class="flip-to">"Meu concorrente talvez não esteja lucrando"</div>
+    </div>
+    <div class="flip-item">
+      <div class="flip-from">"Cobrar caro parece ganância"</div>
+      <div class="flip-arrow">→</div>
+      <div class="flip-to">"Cobrar justo é respeitar o meu trabalho"</div>
+    </div>
+  </div>
+  <div class="brand-sm">@ultraorcabr</div>
+</div>
+
+<div class="slide s5">
+  <h2>Como sair do ciclo<br>de cobrar barato:</h2>
+  <div class="steps">
+    <div class="step"><span class="step-n">01</span><span class="step-text">Calcule o custo real do serviço (material + hora + margem)</span></div>
+    <div class="step"><span class="step-n">02</span><span class="step-text">Documente o preço num orçamento profissional — não num chute</span></div>
+    <div class="step"><span class="step-n">03</span><span class="step-text">Apresente o valor com confiança. Quem se justifica parece inseguro.</span></div>
+    <div class="step"><span class="step-n">04</span><span class="step-text">Deixa o cliente decidir sem você ceder antes de ele pedir</span></div>
+  </div>
+  <div class="brand-sm">@ultraorcabr</div>
+</div>
+
+<div class="slide s6">
+  <h2>Seu preço<br>merece parecer<br>profissional.</h2>
+  <p class="sub">O UltraOrça coloca seu valor num PDF que<br>impõe respeito — antes mesmo de você falar.</p>
+  <div class="btn">→ Começar grátis</div>
+  <p style="font-size:22px;color:#a5b4fc">ultraorca.com.br</p>
+  <div class="handle">@ultraorcabr</div>
+</div>
+
+</body>
+</html>

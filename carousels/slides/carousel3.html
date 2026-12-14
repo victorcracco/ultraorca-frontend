@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+.slide {
+  width: 1080px;
+  height: 1080px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* ───────────── SLIDE 1 — HOOK ───────────── */
+.s1 {
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 90px;
+  gap: 32px;
+}
+.s1 .tag {
+  display: inline-flex;
+  background: rgba(34,197,94,0.15);
+  color: #22c55e;
+  padding: 10px 24px;
+  border-radius: 50px;
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  width: fit-content;
+}
+.s1 h1 {
+  font-size: 82px;
+  font-weight: 900;
+  color: white;
+  line-height: 1.05;
+  letter-spacing: -2px;
+}
+.s1 h1 span { color: #22c55e; }
+.s1 .sub { font-size: 30px; color: #64748b; line-height: 1.5; max-width: 800px; }
+.s1 .swipe { color: #334155; font-size: 24px; font-weight: 500; margin-top: 16px; }
+.s1 .brand { position: absolute; bottom: 48px; right: 90px; font-size: 22px; font-weight: 700; color: #1e293b; }
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.08;
+}
+.b1 { width: 600px; height: 600px; background: #22c55e; top: -200px; right: -150px; }
+.b2 { width: 400px; height: 400px; background: #3b82f6; bottom: -150px; left: -100px; }
+
+/* ───────────── SLIDE 2 — O PROBLEMA ───────────── */
+.s2 {
+  background: white;
+  display: flex;
+  flex-direction: column;
+  padding: 80px 90px;
+  gap: 44px;
+}
+.s2 .label { font-size: 24px; font-weight: 700; color: #ef4444; text-transform: uppercase; letter-spacing: 3px; }
+.s2 h2 { font-size: 62px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+.vs-box {
+  display: flex;
+  gap: 28px;
+  flex: 1;
+  align-items: stretch;
+}
+.vs-card {
+  flex: 1;
+  border-radius: 20px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.vs-card.bad { background: #fef2f2; border: 2px solid #fecaca; }
+.vs-card.good { background: #f0fdf4; border: 2px solid #bbf7d0; }
+.vs-header { font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+.vs-card.bad .vs-header { color: #ef4444; }
+.vs-card.good .vs-header { color: #16a34a; }
+.vs-text { font-size: 24px; color: #334155; line-height: 1.5; flex: 1; }
+.vs-label {
+  font-size: 20px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 10px;
+  text-align: center;
+}
+.vs-card.bad .vs-label { background: #fee2e2; color: #b91c1c; }
+.vs-card.good .vs-label { background: #dcfce7; color: #15803d; }
+.s2 .footer { font-size: 26px; color: #94a3b8; text-align: center; }
+
+/* ───────────── SLIDE 3 — A FÓRMULA ───────────── */
+.s3 {
+  background: linear-gradient(145deg, #1e3a5f 0%, #0f172a 100%);
+  display: flex;
+  flex-direction: column;
+  padding: 80px 90px;
+  gap: 44px;
+}
+.s3 .label { font-size: 24px; font-weight: 700; color: #22c55e; text-transform: uppercase; letter-spacing: 3px; }
+.s3 h2 { font-size: 64px; font-weight: 900; color: white; line-height: 1.1; }
+.formula-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.formula-pill {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 16px;
+  padding: 20px 28px;
+  text-align: center;
+}
+.formula-pill .pill-label { font-size: 18px; color: #64748b; font-weight: 500; margin-bottom: 6px; }
+.formula-pill .pill-val { font-size: 28px; color: white; font-weight: 800; }
+.formula-op { font-size: 42px; color: #334155; font-weight: 300; }
+.formula-result {
+  background: #22c55e;
+  border-radius: 16px;
+  padding: 20px 28px;
+  text-align: center;
+}
+.formula-result .pill-label { font-size: 18px; color: rgba(255,255,255,0.7); font-weight: 500; margin-bottom: 6px; }
+.formula-result .pill-val { font-size: 28px; color: white; font-weight: 800; }
+.formula-eq { font-size: 42px; color: #22c55e; font-weight: 700; }
+.s3 .hint { font-size: 24px; color: #475569; line-height: 1.5; }
+.s3 .brand { color: #1e293b; font-size: 22px; font-weight: 700; margin-top: auto; }
+
+/* ───────────── SLIDES COMPONENTES ───────────── */
+.comp-slide {
+  display: flex;
+  flex-direction: column;
+  padding: 80px 90px;
+  gap: 32px;
+}
+.comp-number {
+  font-size: 140px;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0.08;
+  position: absolute;
+  right: 60px;
+  top: 40px;
+}
+.comp-tag { font-size: 24px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; }
+.comp-title { font-size: 68px; font-weight: 900; line-height: 1.05; letter-spacing: -1px; }
+.comp-desc { font-size: 30px; line-height: 1.55; flex: 1; max-width: 820px; }
+.comp-example {
+  border-radius: 18px;
+  padding: 28px 32px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.comp-bottom { display: flex; justify-content: space-between; align-items: center; }
+.comp-counter { font-size: 22px; font-weight: 600; }
+.comp-brand { font-size: 22px; font-weight: 700; }
+
+.c1 { background: #fff; }
+.c1 .comp-number { color: #2563eb; }
+.c1 .comp-tag { color: #2563eb; }
+.c1 .comp-title { color: #0f172a; }
+.c1 .comp-desc { color: #475569; }
+.c1 .comp-example { background: #eff6ff; color: #1d4ed8; border-left: 5px solid #2563eb; }
+.c1 .comp-counter { color: #2563eb; }
+.c1 .comp-brand { color: #e2e8f0; }
+
+.c2 { background: #fff7ed; }
+.c2 .comp-number { color: #f97316; }
+.c2 .comp-tag { color: #f97316; }
+.c2 .comp-title { color: #0f172a; }
+.c2 .comp-desc { color: #475569; }
+.c2 .comp-example { background: white; color: #c2410c; border-left: 5px solid #f97316; }
+.c2 .comp-counter { color: #f97316; }
+.c2 .comp-brand { color: #fed7aa; }
+
+.c3 { background: #f0fdf4; }
+.c3 .comp-number { color: #16a34a; }
+.c3 .comp-tag { color: #16a34a; }
+.c3 .comp-title { color: #0f172a; }
+.c3 .comp-desc { color: #475569; }
+.c3 .comp-example { background: white; color: #14532d; border-left: 5px solid #16a34a; }
+.c3 .comp-counter { color: #16a34a; }
+.c3 .comp-brand { color: #bbf7d0; }
+
+.c4 { background: #fff; }
+.c4 .comp-number { color: #8b5cf6; }
+.c4 .comp-tag { color: #8b5cf6; }
+.c4 .comp-title { color: #0f172a; }
+.c4 .comp-desc { color: #475569; }
+.c4 .comp-example { background: #faf5ff; color: #4c1d95; border-left: 5px solid #8b5cf6; }
+.c4 .comp-counter { color: #8b5cf6; }
+.c4 .comp-brand { color: #e2e8f0; }
+
+/* ───────────── SLIDE 7 — EXEMPLO PRÁTICO ───────────── */
+.s7 {
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  padding: 70px 90px;
+  gap: 32px;
+}
+.s7 .label { font-size: 24px; font-weight: 700; color: #22c55e; text-transform: uppercase; letter-spacing: 3px; }
+.s7 h2 { font-size: 54px; font-weight: 900; color: white; line-height: 1.1; }
+.calc-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  overflow: hidden;
+  flex: 1;
+}
+.calc-header {
+  background: rgba(34,197,94,0.1);
+  padding: 20px 32px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #22c55e;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.calc-rows { padding: 16px 0; }
+.calc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 32px;
+  font-size: 24px;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.calc-row:last-child { border: none; }
+.calc-row .val { color: white; font-weight: 700; }
+.calc-row .tag-pill {
+  font-size: 16px;
+  background: rgba(255,255,255,0.07);
+  color: #64748b;
+  padding: 4px 12px;
+  border-radius: 20px;
+  margin-left: 8px;
+}
+.calc-total {
+  background: #22c55e;
+  padding: 24px 32px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 28px;
+  font-weight: 900;
+  color: white;
+}
+.s7 .footer { font-size: 22px; color: #334155; }
+
+/* ───────────── SLIDE 8 — CTA ───────────── */
+.s8 {
+  background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 90px;
+  gap: 36px;
+}
+.s8 .tag {
+  display: inline-flex;
+  background: rgba(34,197,94,0.2);
+  color: #22c55e;
+  padding: 10px 24px;
+  border-radius: 50px;
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  width: fit-content;
+}
+.s8 h2 { font-size: 76px; font-weight: 900; color: white; line-height: 1.1; letter-spacing: -2px; }
+.s8 .sub { font-size: 30px; color: #6ee7b7; font-weight: 400; line-height: 1.5; }
+.s8 .features {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.feature-row { display: flex; align-items: center; gap: 16px; }
+.feature-icon { font-size: 28px; }
+.feature-text { font-size: 26px; color: #a7f3d0; font-weight: 500; }
+.s8 .btn {
+  background: #22c55e;
+  color: white;
+  padding: 24px 52px;
+  border-radius: 50px;
+  font-size: 26px;
+  font-weight: 800;
+  display: inline-block;
+  box-shadow: 0 8px 30px rgba(34,197,94,0.35);
+  margin-top: 8px;
+  width: fit-content;
+}
+.s8 .handle { font-size: 22px; color: #065f46; }
+</style>
+</head>
+<body>
+
+<!-- SLIDE 1 — HOOK -->
+<div class="slide s1">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="tag">Precificação</div>
+  <h1>A fórmula para<br>cobrar <span>certo</span><br>sua mão de obra.</h1>
+  <p class="sub">Chega de cobrar no feeling e perder dinheiro.<br>4 componentes que todo autônomo precisa saber.</p>
+  <p class="swipe">Deslize para aprender →</p>
+  <div class="brand">@ultraorcabr</div>
+</div>
+
+<!-- SLIDE 2 — O PROBLEMA -->
+<div class="slide s2">
+  <div class="label">O problema</div>
+  <h2>Você cobra no<br>feeling. Isso<br>custa caro.</h2>
+  <div class="vs-box">
+    <div class="vs-card bad">
+      <div class="vs-header">❌ Sem fórmula</div>
+      <div class="vs-text">"Acho que uns R$ 300 tá bom... na verdade R$ 250 pra não perder o cliente..."</div>
+      <div class="vs-label">Você perde dinheiro ou o cliente</div>
+    </div>
+    <div class="vs-card good">
+      <div class="vs-header">✅ Com fórmula</div>
+      <div class="vs-text">"Material R$ 80 + 6h de trabalho × R$ 35/h + 25% de margem = R$ 360."</div>
+      <div class="vs-label">Você cobra com segurança</div>
+    </div>
+  </div>
+  <div class="footer">Quem calcula, cobra mais. Quem chuta, trabalha de graça.</div>
+</div>
+
+<!-- SLIDE 3 — A FÓRMULA -->
+<div class="slide s3">
+  <div class="label">A fórmula</div>
+  <h2>4 componentes.<br>1 preço justo.</h2>
+  <div class="formula-row">
+    <div class="formula-pill">
+      <div class="pill-label">01</div>
+      <div class="pill-val">Materiais</div>
+    </div>
+    <div class="formula-op">+</div>
+    <div class="formula-pill">
+      <div class="pill-label">02</div>
+      <div class="pill-val">Sua hora</div>
+    </div>
+    <div class="formula-op">+</div>
+    <div class="formula-pill">
+      <div class="pill-label">03</div>
+      <div class="pill-val">Margem</div>
+    </div>
+    <div class="formula-op">+</div>
+    <div class="formula-pill">
+      <div class="pill-label">04</div>
+      <div class="pill-val">Imprevisto</div>
+    </div>
+    <div class="formula-eq">=</div>
+    <div class="formula-result">
+      <div class="pill-label">Preço</div>
+      <div class="pill-val">Justo ✓</div>
+    </div>
+  </div>
+  <p class="hint">Nos próximos slides você vai ver cada componente<br>com exemplo real de eletricista.</p>
+  <div class="brand">@ultraorcabr</div>
+</div>
+
+<!-- SLIDE 4 — COMPONENTE 1 -->
+<div class="slide comp-slide c1">
+  <div class="comp-number">01</div>
+  <div class="comp-tag">Componente 01</div>
+  <div class="comp-title">Custo dos<br>materiais.</div>
+  <div class="comp-desc">
+    Some o valor de tudo que você vai comprar para o serviço: fios, conduítes, tomadas, parafusos. Cada centavo gasto em material deve estar no preço final.
+  </div>
+  <div class="comp-example">
+    💡 Exemplo: instalação de 3 pontos elétricos<br>
+    Cabos + conduítes + tomadas = <strong>R$ 120,00</strong>
+  </div>
+  <div class="comp-bottom">
+    <div class="comp-counter">Componente 1 de 4</div>
+    <div class="comp-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 5 — COMPONENTE 2 -->
+<div class="slide comp-slide c2">
+  <div class="comp-number">02</div>
+  <div class="comp-tag">Componente 02</div>
+  <div class="comp-title">Valor da<br>sua hora.</div>
+  <div class="comp-desc">
+    Quanto vale 1 hora do seu trabalho? Pense quanto você quer ganhar por mês, divida pelos dias úteis e depois pelas horas trabalhadas. Esse é seu valor/hora mínimo.
+  </div>
+  <div class="comp-example">
+    ⏱ Exemplo: quer ganhar R$ 4.000/mês<br>
+    22 dias × 8h = 176h → <strong>R$ 22,70/hora</strong><br>
+    Serviço de 5h = <strong>R$ 113,50</strong>
+  </div>
+  <div class="comp-bottom">
+    <div class="comp-counter">Componente 2 de 4</div>
+    <div class="comp-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 6 — COMPONENTE 3 -->
+<div class="slide comp-slide c3">
+  <div class="comp-number">03</div>
+  <div class="comp-tag">Componente 03</div>
+  <div class="comp-title">Margem<br>de lucro.</div>
+  <div class="comp-desc">
+    Depois de cobrir materiais e sua hora, você ainda precisa de lucro para crescer, comprar ferramentas e cobrir dias parados. Use 20% a 30% sobre o valor total.
+  </div>
+  <div class="comp-example">
+    💰 Exemplo: material R$ 120 + hora R$ 113<br>
+    Subtotal R$ 233 × 25% de margem = <strong>+ R$ 58,25</strong>
+  </div>
+  <div class="comp-bottom">
+    <div class="comp-counter">Componente 3 de 4</div>
+    <div class="comp-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 7 — COMPONENTE 4 -->
+<div class="slide comp-slide c4">
+  <div class="comp-number">04</div>
+  <div class="comp-tag">Componente 04</div>
+  <div class="comp-title">Reserva para<br>imprevistos.</div>
+  <div class="comp-desc">
+    Toda obra tem surpresa. Parede diferente, material extra, peça errada. Adicione 10% no final para cobrir o que não estava planejado sem sair no prejuízo.
+  </div>
+  <div class="comp-example">
+    🔧 Exemplo: total até agora = R$ 291<br>
+    10% de imprevisto = <strong>+ R$ 29,10</strong><br>
+    Preço final sugerido: <strong>R$ 320,00</strong>
+  </div>
+  <div class="comp-bottom">
+    <div class="comp-counter">Componente 4 de 4</div>
+    <div class="comp-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<!-- SLIDE 8 — EXEMPLO PRÁTICO COMPLETO -->
+<div class="slide s7">
+  <div class="label">Exemplo completo</div>
+  <h2>Instalação de 3 pontos<br>elétricos — calculado:</h2>
+  <div class="calc-card">
+    <div class="calc-header">📋 Composição do preço</div>
+    <div class="calc-rows">
+      <div class="calc-row">
+        <span>Materiais (cabos, tomadas, conduítes)</span>
+        <span class="val">R$ 120,00</span>
+      </div>
+      <div class="calc-row">
+        <span>Mão de obra <span class="tag-pill">5h × R$ 22,70</span></span>
+        <span class="val">R$ 113,50</span>
+      </div>
+      <div class="calc-row">
+        <span>Margem de lucro <span class="tag-pill">25%</span></span>
+        <span class="val">+ R$ 58,40</span>
+      </div>
+      <div class="calc-row">
+        <span>Reserva de imprevistos <span class="tag-pill">10%</span></span>
+        <span class="val">+ R$ 29,20</span>
+      </div>
+    </div>
+    <div class="calc-total">
+      <span>PREÇO JUSTO</span>
+      <span>R$ 321,10</span>
+    </div>
+  </div>
+  <div class="footer">@ultraorcabr · Salva esse post para usar quando precisar calcular.</div>
+</div>
+
+<!-- SLIDE 9 — CTA -->
+<div class="slide s8">
+  <div class="tag">Próximo passo</div>
+  <h2>Agora coloca<br>esse cálculo<br>num PDF.</h2>
+  <p class="sub">Com o UltraOrça você faz o orçamento completo<br>no celular, com logo, CNPJ e link de aceite.</p>
+  <div class="features">
+    <div class="feature-row">
+      <span class="feature-icon">✅</span>
+      <span class="feature-text">PDF profissional com sua marca</span>
+    </div>
+    <div class="feature-row">
+      <span class="feature-icon">✅</span>
+      <span class="feature-text">Itens detalhados e prazo de validade</span>
+    </div>
+    <div class="feature-row">
+      <span class="feature-icon">✅</span>
+      <span class="feature-text">Cliente aceita por link — você recebe notificação</span>
+    </div>
+  </div>
+  <div class="btn">→ Começar grátis</div>
+  <div class="handle">@ultraorcabr · ultraorca.com.br</div>
+</div>
+
+</body>
+</html>

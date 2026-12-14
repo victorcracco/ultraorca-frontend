@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #cbd5e1; display: flex; flex-direction: column; gap: 24px; padding: 24px; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+.slide { width: 1080px; height: 1080px; position: relative; overflow: hidden; flex-shrink: 0; }
+
+/* S1 HOOK */
+.s1 { background: #022c22; display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s1 .tag { display: inline-flex; background: rgba(34,197,94,0.15); color: #22c55e; padding: 10px 24px; border-radius: 50px; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; width: fit-content; }
+.s1 h1 { font-size: 78px; font-weight: 900; color: white; line-height: 1.05; letter-spacing: -2px; }
+.s1 h1 span { color: #22c55e; }
+.s1 .sub { font-size: 28px; color: #065f46; line-height: 1.5; }
+.s1 .bottom { display: flex; justify-content: space-between; align-items: center; }
+.s1 .swipe { font-size: 24px; color: #064e3b; }
+.s1 .brand { font-size: 22px; font-weight: 700; color: #064e3b; }
+.blob { position: absolute; border-radius: 50%; opacity: 0.06; background: #22c55e; }
+.b1 { width: 700px; height: 700px; top: -200px; right: -200px; }
+
+/* PASSO template */
+.passo { display: flex; flex-direction: column; padding: 72px 90px; gap: 32px; }
+.p-num { font-size: 22px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
+.p-title { font-size: 64px; font-weight: 900; line-height: 1.1; letter-spacing: -1px; }
+.p-desc { font-size: 30px; line-height: 1.55; flex: 1; }
+.p-box { border-radius: 18px; padding: 24px 28px; font-size: 25px; font-weight: 600; line-height: 1.4; display: flex; gap: 12px; align-items: flex-start; }
+.p-box .icon { flex-shrink: 0; }
+.p-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+.p-counter { font-size: 22px; font-weight: 600; }
+.p-brand { font-size: 22px; font-weight: 700; }
+
+.p1 { background: white; }
+.p1 .p-num { color: #22c55e; }
+.p1 .p-title { color: #0f172a; }
+.p1 .p-desc { color: #475569; }
+.p1 .p-box { background: #f0fdf4; color: #14532d; border-left: 5px solid #22c55e; }
+.p1 .p-counter { color: #22c55e; }
+.p1 .p-brand { color: #e2e8f0; }
+
+.p2 { background: #f8fafc; }
+.p2 .p-num { color: #0ea5e9; }
+.p2 .p-title { color: #0f172a; }
+.p2 .p-desc { color: #475569; }
+.p2 .p-box { background: #f0f9ff; color: #0c4a6e; border-left: 5px solid #0ea5e9; }
+.p2 .p-counter { color: #0ea5e9; }
+.p2 .p-brand { color: #e2e8f0; }
+
+.p3 { background: white; }
+.p3 .p-num { color: #f59e0b; }
+.p3 .p-title { color: #0f172a; }
+.p3 .p-desc { color: #475569; }
+.p3 .p-box { background: #fffbeb; color: #92400e; border-left: 5px solid #f59e0b; }
+.p3 .p-counter { color: #f59e0b; }
+.p3 .p-brand { color: #e2e8f0; }
+
+.p4 { background: #f8fafc; }
+.p4 .p-num { color: #8b5cf6; }
+.p4 .p-title { color: #0f172a; }
+.p4 .p-desc { color: #475569; }
+.p4 .p-box { background: #faf5ff; color: #4c1d95; border-left: 5px solid #8b5cf6; }
+.p4 .p-counter { color: #8b5cf6; }
+.p4 .p-brand { color: #e2e8f0; }
+
+.p5 { background: white; }
+.p5 .p-num { color: #ef4444; }
+.p5 .p-title { color: #0f172a; }
+.p5 .p-desc { color: #475569; }
+.p5 .p-box { background: #fef2f2; color: #991b1b; border-left: 5px solid #ef4444; }
+.p5 .p-counter { color: #ef4444; }
+.p5 .p-brand { color: #e2e8f0; }
+
+/* S7 CTA */
+.s7 { background: #022c22; display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s7 h2 { font-size: 74px; font-weight: 900; color: white; line-height: 1.1; letter-spacing: -2px; }
+.s7 .sub { font-size: 28px; color: #064e3b; line-height: 1.5; }
+.s7 .btn { background: #22c55e; color: white; padding: 24px 52px; border-radius: 50px; font-size: 28px; font-weight: 800; display: inline-block; width: fit-content; box-shadow: 0 8px 30px rgba(34,197,94,0.3); margin-top: 8px; }
+.s7 .handle { font-size: 22px; color: #064e3b; }
+</style>
+</head>
+<body>
+
+<div class="slide s1">
+  <div class="blob b1"></div>
+  <div class="tag">Vendas</div>
+  <h1>Como fechar o<br>serviço na<br><span>primeira visita.</span></h1>
+  <p class="sub">5 passos que separam quem fecha na hora de quem fica esperando o cliente "pensar".</p>
+  <div class="bottom">
+    <div class="swipe">Deslize →</div>
+    <div class="brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide passo p1">
+  <div class="p-num">Passo 01 de 05</div>
+  <div class="p-title">Ouça antes<br>de falar.</div>
+  <div class="p-desc">Antes de citar qualquer valor, entenda o que o cliente realmente precisa. Faça perguntas: qual o problema atual? O que já tentou resolver? Qual o prazo ideal?</div>
+  <div class="p-box"><span class="icon">🎯</span><span>Quem entende o problema do cliente, vende a solução — não o serviço. Essa diferença fecha negócio na hora.</span></div>
+  <div class="p-bottom"><div class="p-counter">1 / 5</div><div class="p-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide passo p2">
+  <div class="p-num">Passo 02 de 05</div>
+  <div class="p-title">Mostre exemplos<br>do seu trabalho.</div>
+  <div class="p-desc">Tenha fotos de trabalhos anteriores no celular — organizadas, com antes e depois quando possível. Cliente compra confiança, não serviço.</div>
+  <div class="p-box"><span class="icon">📱</span><span>Um álbum de fotos bem organizado no celular vale mais do que 10 minutos explicando o serviço.</span></div>
+  <div class="p-bottom"><div class="p-counter">2 / 5</div><div class="p-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide passo p3">
+  <div class="p-num">Passo 03 de 05</div>
+  <div class="p-title">Entregue o<br>orçamento<br>na hora.</div>
+  <div class="p-desc">Não diga "te mando até amanhã". O cliente que precisa esperar vai pesquisar mais enquanto espera. Com o celular na mão, você gera o PDF em 1 minuto e envia o link ali mesmo.</div>
+  <div class="p-box"><span class="icon">⚡</span><span>Velocidade transmite organização. Quem entrega o orçamento na visita fecha 3x mais do que quem manda depois.</span></div>
+  <div class="p-bottom"><div class="p-counter">3 / 5</div><div class="p-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide passo p4">
+  <div class="p-num">Passo 04 de 05</div>
+  <div class="p-title">Defina prazo<br>e condição<br>de pagamento.</div>
+  <div class="p-desc">Não espere o cliente perguntar. Já chegue com: "O serviço fica pronto em X dias, com X% de entrada e o restante na conclusão." Quem propõe as condições, conduz a negociação.</div>
+  <div class="p-box"><span class="icon">📋</span><span>Coloque prazo de execução e condições de pagamento no próprio orçamento. Tira dúvidas antes que apareçam.</span></div>
+  <div class="p-bottom"><div class="p-counter">4 / 5</div><div class="p-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide passo p5">
+  <div class="p-num">Passo 05 de 05</div>
+  <div class="p-title">Crie urgência<br>real.</div>
+  <div class="p-desc">Não invente urgência falsa. Use o que é real: "Minha agenda para próxima semana está quase cheia" ou "Esse valor é válido por 15 dias, depois reavaliamos com o preço do material."</div>
+  <div class="p-box"><span class="icon">⏰</span><span>Urgência real fecha mais do que pressão falsa. O cliente percebe a diferença — e confia mais em quem é honesto.</span></div>
+  <div class="p-bottom"><div class="p-counter">5 / 5</div><div class="p-brand">@ultraorcabr</div></div>
+</div>
+
+<div class="slide s7">
+  <h2>Orçamento na<br>hora da visita<br>fecha na hora.</h2>
+  <p class="sub">O UltraOrça gera o PDF no seu celular em 1 minuto.<br>Entregue na visita. Feche na visita.</p>
+  <div class="btn">→ Começar grátis</div>
+  <p style="font-size:22px;color:#065f46">ultraorca.com.br</p>
+  <div class="handle">@ultraorcabr</div>
+</div>
+
+</body>
+</html>

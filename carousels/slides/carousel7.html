@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #cbd5e1; display: flex; flex-direction: column; gap: 24px; padding: 24px; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+.slide { width: 1080px; height: 1080px; position: relative; overflow: hidden; flex-shrink: 0; }
+
+/* S1 HOOK */
+.s1 { background: #0f172a; display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s1 .tag { display: inline-flex; background: rgba(251,191,36,0.15); color: #fbbf24; padding: 10px 24px; border-radius: 50px; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; width: fit-content; }
+.s1 h1 { font-size: 74px; font-weight: 900; color: white; line-height: 1.05; letter-spacing: -2px; }
+.s1 h1 span { color: #fbbf24; }
+.s1 .sub { font-size: 28px; color: #64748b; line-height: 1.5; }
+.s1 .bottom { display: flex; justify-content: space-between; align-items: center; }
+.s1 .swipe { font-size: 24px; color: #334155; }
+.s1 .brand { font-size: 22px; font-weight: 700; color: #1e293b; }
+
+/* FRASE SLIDE template */
+.frase-slide { display: flex; flex-direction: column; padding: 72px 90px; gap: 32px; }
+.frase-num { font-size: 22px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
+.frase-quote { border-radius: 20px; padding: 32px 36px; }
+.frase-quote-text { font-size: 30px; font-weight: 600; line-height: 1.5; font-style: italic; }
+.frase-real-label { font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+.frase-real-text { font-size: 32px; font-weight: 700; line-height: 1.4; }
+.frase-dica { border-radius: 16px; padding: 22px 28px; font-size: 24px; font-weight: 600; line-height: 1.4; display: flex; gap: 12px; align-items: flex-start; }
+.frase-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+.frase-counter { font-size: 22px; font-weight: 600; }
+.frase-brand { font-size: 22px; font-weight: 700; }
+
+.f1 { background: white; }
+.f1 .frase-num { color: #f59e0b; }
+.f1 .frase-quote { background: #fefce8; border-left: 5px solid #fbbf24; }
+.f1 .frase-quote-text { color: #1e293b; }
+.f1 .frase-real-label { color: #f59e0b; }
+.f1 .frase-real-text { color: #0f172a; }
+.f1 .frase-dica { background: #fff7ed; color: #92400e; }
+.f1 .frase-counter { color: #f59e0b; }
+.f1 .frase-brand { color: #e2e8f0; }
+
+.f2 { background: #f8fafc; }
+.f2 .frase-num { color: #ef4444; }
+.f2 .frase-quote { background: #fef2f2; border-left: 5px solid #ef4444; }
+.f2 .frase-quote-text { color: #1e293b; }
+.f2 .frase-real-label { color: #ef4444; }
+.f2 .frase-real-text { color: #0f172a; }
+.f2 .frase-dica { background: #fff7ed; color: #9a3412; }
+.f2 .frase-counter { color: #ef4444; }
+.f2 .frase-brand { color: #e2e8f0; }
+
+.f3 { background: white; }
+.f3 .frase-num { color: #10b981; }
+.f3 .frase-quote { background: #ecfdf5; border-left: 5px solid #10b981; }
+.f3 .frase-quote-text { color: #1e293b; }
+.f3 .frase-real-label { color: #10b981; }
+.f3 .frase-real-text { color: #0f172a; }
+.f3 .frase-dica { background: #f0fdf4; color: #14532d; }
+.f3 .frase-counter { color: #10b981; }
+.f3 .frase-brand { color: #e2e8f0; }
+
+.f4 { background: #f8fafc; }
+.f4 .frase-num { color: #8b5cf6; }
+.f4 .frase-quote { background: #faf5ff; border-left: 5px solid #8b5cf6; }
+.f4 .frase-quote-text { color: #1e293b; }
+.f4 .frase-real-label { color: #8b5cf6; }
+.f4 .frase-real-text { color: #0f172a; }
+.f4 .frase-dica { background: #f5f3ff; color: #4c1d95; }
+.f4 .frase-counter { color: #8b5cf6; }
+.f4 .frase-brand { color: #e2e8f0; }
+
+.f5 { background: white; }
+.f5 .frase-num { color: #0ea5e9; }
+.f5 .frase-quote { background: #f0f9ff; border-left: 5px solid #0ea5e9; }
+.f5 .frase-quote-text { color: #1e293b; }
+.f5 .frase-real-label { color: #0ea5e9; }
+.f5 .frase-real-text { color: #0f172a; }
+.f5 .frase-dica { background: #e0f2fe; color: #0c4a6e; }
+.f5 .frase-counter { color: #0ea5e9; }
+.f5 .frase-brand { color: #e2e8f0; }
+
+/* S7 CTA */
+.s7 { background: linear-gradient(145deg, #fbbf24, #f59e0b); display: flex; flex-direction: column; justify-content: center; padding: 90px; gap: 32px; }
+.s7 h2 { font-size: 74px; font-weight: 900; color: #0f172a; line-height: 1.1; letter-spacing: -2px; }
+.s7 .sub { font-size: 28px; color: #78350f; line-height: 1.5; }
+.s7 .btn { background: #0f172a; color: white; padding: 24px 52px; border-radius: 50px; font-size: 28px; font-weight: 800; display: inline-block; width: fit-content; margin-top: 8px; }
+.s7 .handle { font-size: 22px; color: #92400e; }
+</style>
+</head>
+<body>
+
+<div class="slide s1">
+  <div class="tag">Relatable</div>
+  <h1>5 frases do cliente<br>— e o que elas<br><span>realmente significam.</span></h1>
+  <p class="sub">Todo prestador já ouviu. Nem todo mundo sabe o que está por trás.</p>
+  <div class="bottom">
+    <div class="swipe">Deslize →</div>
+    <div class="brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide frase-slide f1">
+  <div class="frase-num">Frase 01 de 05</div>
+  <div class="frase-quote">
+    <div class="frase-quote-text">"Vou pensar e te falo."</div>
+  </div>
+  <div class="frase-real-label">O que realmente significa:</div>
+  <div class="frase-real-text">O cliente não teve informação suficiente para decidir. Ficou com dúvida, mas não perguntou.</div>
+  <div class="frase-dica">💡 O que fazer: mande uma mensagem em 48h com algo extra — garantia do serviço, prazo de execução, uma foto de trabalho anterior.</div>
+  <div class="frase-bottom">
+    <div class="frase-counter">1 / 5</div>
+    <div class="frase-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide frase-slide f2">
+  <div class="frase-num">Frase 02 de 05</div>
+  <div class="frase-quote">
+    <div class="frase-quote-text">"Achei um pouco caro. Não tem como melhorar?"</div>
+  </div>
+  <div class="frase-real-label">O que realmente significa:</div>
+  <div class="frase-real-text">Na maioria das vezes, o cliente não entendeu o que está comprando. O preço parece alto porque o orçamento não explicou o valor.</div>
+  <div class="frase-dica">🔥 O que fazer: detalhe o que está incluso. Mostre o material que vai usar, o tempo, a garantia. Quem explica, cobra mais caro.</div>
+  <div class="frase-bottom">
+    <div class="frase-counter">2 / 5</div>
+    <div class="frase-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide frase-slide f3">
+  <div class="frase-num">Frase 03 de 05</div>
+  <div class="frase-quote">
+    <div class="frase-quote-text">"Tenho um vizinho que faz isso também."</div>
+  </div>
+  <div class="frase-real-label">O que realmente significa:</div>
+  <div class="frase-real-text">O cliente está testando se você vai baixar o preço com medo da concorrência. É uma tática de negociação — consciente ou não.</div>
+  <div class="frase-dica">✅ O que fazer: "Que ótimo! Se precisar de comparação, fica à vontade. Meu orçamento inclui [diferencial]. Estou à disposição."</div>
+  <div class="frase-bottom">
+    <div class="frase-counter">3 / 5</div>
+    <div class="frase-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide frase-slide f4">
+  <div class="frase-num">Frase 04 de 05</div>
+  <div class="frase-quote">
+    <div class="frase-quote-text">"Me manda o orçamento por mensagem mesmo."</div>
+  </div>
+  <div class="frase-real-label">O que realmente significa:</div>
+  <div class="frase-real-text">O cliente quer facilidade. Mas quando recebe uma lista de números no WhatsApp, compara apenas o total — com outros concorrentes.</div>
+  <div class="frase-dica">📲 O que fazer: mande um link de orçamento profissional. Ele vê o PDF no celular, bonito e detalhado. Completamente diferente de texto no chat.</div>
+  <div class="frase-bottom">
+    <div class="frase-counter">4 / 5</div>
+    <div class="frase-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide frase-slide f5">
+  <div class="frase-num">Frase 05 de 05</div>
+  <div class="frase-quote">
+    <div class="frase-quote-text">"Posso te pagar depois que terminar?"</div>
+  </div>
+  <div class="frase-real-label">O que realmente significa:</div>
+  <div class="frase-real-text">O cliente quer reduzir o risco dele — e colocar o risco em você. Não é necessariamente má-fé, mas pode virar problema.</div>
+  <div class="frase-dica">⚠️ O que fazer: defina a forma de pagamento no orçamento antes de começar. 50% antes, 50% ao final. Não negocie o que não estava acordado.</div>
+  <div class="frase-bottom">
+    <div class="frase-counter">5 / 5</div>
+    <div class="frase-brand">@ultraorcabr</div>
+  </div>
+</div>
+
+<div class="slide s7">
+  <h2>Um orçamento<br>profissional responde<br>metade dessas objeções.</h2>
+  <p class="sub">Detalhe, prazo, forma de pagamento — tudo num PDF em 1 minuto.</p>
+  <div class="btn">→ Teste grátis no ultraorca.com.br</div>
+  <div class="handle">@ultraorcabr</div>
+</div>
+
+</body>
+</html>

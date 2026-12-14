@@ -1,0 +1,88 @@
+name: Instagram — posts automáticos
+
+# Horários em UTC. Brasília = UTC-3.
+# A VPS publica às 07:00 e 18:30. O GitHub roda 1h depois como reserva:
+# se a VPS já publicou, ele só confere e para (o registro fica no Supabase).
+# Sem VPS? Troque para '0 10 * * *' e '30 21 * * *' (07:00 e 18:30).
+on:
+  schedule:
+    - cron: '0 11 * * *'    # 08:00 — story do dia (reserva)
+    - cron: '30 22 * * *'   # 19:30 — post do feed (reserva)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'teste = só gera as imagens · publicar = posta de verdade · previa = gera os próximos 14 dias'
+        type: choice
+        options: [teste, publicar, previa]
+        default: teste
+      slot:
+        description: 'O que publicar (teste/publicar)'
+        type: choice
+        options: [story, feed]
+        default: story
+      date:
+        description: 'Data AAAA-MM-DD (vazio = hoje)'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: carousels
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar o gerador de imagens
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq fonts-noto-color-emoji > /dev/null
+
+      - name: Decidir o que rodar
+        id: plan
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "0 11 * * *" ] || [ "${{ github.event.schedule }}" = "0 10 * * *" ]; then echo "slot=story" >> "$GITHUB_OUTPUT"; else echo "slot=feed" >> "$GITHUB_OUTPUT"; fi
+            echo "mode=publicar" >> "$GITHUB_OUTPUT"
+          else
+            echo "slot=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prévia dos próximos 14 dias
+        if: steps.plan.outputs.mode == 'previa'
+        run: node preview.cjs ${{ inputs.date }}
+
+      - name: Publicar no Instagram
+        if: steps.plan.outputs.mode != 'previa'
+        run: >
+          node autopost.cjs --slot ${{ steps.plan.outputs.slot }}
+          ${{ inputs.date && format('--date {0}', inputs.date) || '' }}
+          ${{ steps.plan.outputs.mode == 'teste' && '--dry-run' || '' }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Guardar as imagens geradas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-${{ steps.plan.outputs.mode }}-${{ steps.plan.outputs.slot }}-${{ github.run_id }}
+          path: carousels/output/
+          if-no-files-found: ignore
+          retention-days: 7

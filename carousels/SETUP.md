@@ -1,151 +1,122 @@
-# Setup — Postagem Automática no Instagram
+# Instagram automático do @ultraorcabr
 
-## Como funciona
+O GitHub publica sozinho, todo dia:
 
-Você roda `node carousels/autopost.cjs` e ele:
-1. Lê o `schedule.json` e encontra o post do dia
-2. Faz upload dos slides pro **Supabase Storage** (bucket público do seu próprio projeto)
-3. Publica o carrossel no Instagram via **Meta Graph API**
-4. Marca o post como publicado no `schedule.json`
+- **07:00** um story (dica, recurso do app, pergunta, frase ou data comemorativa)
+- **18:30** um post no feed, só às **terças e quintas** (carrossel na terça, post único na quinta). Data de profissão (Dia do Eletricista, do Pedreiro...) sai no próprio dia e ocupa uma dessas vagas, então continua sendo 2 por semana.
 
-Custo total: **R$ 0**. Usa o Supabase que você já tem. Nenhum servidor extra.
+O calendário completo está em `CALENDARIO.md` (até 31/12/2027). Custo: R$ 0.
 
 ---
 
-## Configuração — 3 passos
+## Configuração (uma vez só, uns 30 minutos)
 
-### Passo 1 — Converter @ultraorcabr para conta Business
+### 0. Colocar o robô no lugar
 
-1. Instagram no celular → Perfil → Menu (≡)
-2. **Configurações → Tipo de conta → Mudar para conta profissional → Empresa**
-3. Vincule a uma Página do Facebook (crie uma nova se precisar — pode ser vazia)
-
----
-
-### Passo 2 — Criar bucket público no Supabase (2 minutos)
-
-1. Acesse seu projeto em [supabase.com](https://supabase.com)
-2. Vá em **Storage → New bucket**
-3. Nome: `carousels`
-4. Marque **Public bucket** → Create
-5. Vá em **Settings → API** e copie:
-   - **Project URL** → `SUPABASE_URL`
-   - **service_role** (secret) → `SUPABASE_SERVICE_KEY`
-
----
-
-### Passo 3 — Pegar o IG User ID e o Access Token do Meta
-
-**3.1 — Criar um Meta App (5 minutos)**
-
-1. Acesse [developers.facebook.com/apps](https://developers.facebook.com/apps)
-2. Clique em **Criar app** → Tipo: **Outro** → **Empresa (Business)**
-3. Dê um nome (ex: "UltraOrça Posts") e clique em Criar
-4. No painel do app, vá em **Adicionar produto** → **Instagram Graph API** → Configurar
-
-**3.2 — Gerar o token de acesso**
-
-1. Acesse [developers.facebook.com/tools/explorer](https://developers.facebook.com/tools/explorer)
-2. Em **Meta App**, selecione o app que você criou
-3. Clique em **Gerar token de acesso** e marque as permissões:
-   - `instagram_basic`
-   - `instagram_content_publish`
-   - `pages_read_engagement`
-   - `pages_show_list`
-4. Clique em **Gerar token** e autorize
-
-**3.3 — Transformar em token de longa duração (60 dias)**
-
-Cole a URL abaixo no navegador (substituindo os valores):
+O arquivo do robô está em `carousels/instagram-post.yml`. Copie ele por cima de `.github/workflows/instagram-post.yml` (no PowerShell, dentro da pasta do projeto):
 
 ```
-https://graph.facebook.com/v20.0/oauth/access_token?grant_type=fb_exchange_token&client_id=SEU_APP_ID&client_secret=SEU_APP_SECRET&fb_exchange_token=TOKEN_GERADO_ACIMA
+Copy-Item carousels\instagram-post.yml .github\workflows\instagram-post.yml -Force
 ```
 
-O `App ID` e `App Secret` estão em **Configurações → Básico** no painel do app.
+Depois faça o commit e o push de tudo (`git add -A`, `git commit`, `git push`).
 
-Você vai receber um JSON com o `access_token` de longa duração — copie ele.
+### 1. Instagram como conta Empresa
 
-**3.4 — Obter o IG User ID**
+Story pela API só funciona em conta **Empresa** (Business). Criador de conteúdo não serve.
 
-No [Graph API Explorer](https://developers.facebook.com/tools/explorer), com o token de longa duração:
+Instagram → Perfil → ☰ → Configurações → Tipo de conta e ferramentas → Mudar para conta profissional → **Empresa**. Ligue a conta a uma Página do Facebook (pode criar uma página nova só pra isso).
 
-1. Requisição: `me/accounts` → Enviar
-2. Copie o `id` da sua Página do Facebook
-3. Nova requisição: `{id_da_pagina}?fields=instagram_business_account` → Enviar
-4. Copie o `id` dentro de `instagram_business_account` — esse é o **IG User ID**
+### 2. App no Meta
+
+1. Entre em [developers.facebook.com/apps](https://developers.facebook.com/apps) → **Criar app** → tipo **Empresa**.
+2. No app, adicione o produto **Instagram** (API com login do Facebook).
+
+### 3. Token que não expira (usuário do sistema)
+
+1. Abra [business.facebook.com/settings](https://business.facebook.com/settings) → **Usuários → Usuários do sistema → Adicionar**. Nome: `robo-instagram`, função **Admin**.
+2. Clique nele → **Atribuir ativos**: marque a Página do Facebook, a conta do Instagram e o app, com controle total.
+3. **Gerar novo token** → escolha o app → validade **Nunca** → marque:
+   `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`, `business_management`.
+4. Copie o token. Ele é o `META_ACCESS_TOKEN`.
+
+> Se o Meta não deixar criar usuário do sistema, use o token de 60 dias do [Graph API Explorer](https://developers.facebook.com/tools/explorer) com as mesmas permissões. Funciona igual, mas a cada 60 dias você gera outro e troca o segredo no GitHub (o GitHub te avisa por e-mail quando der erro).
+
+### 4. ID da conta do Instagram
+
+No [Graph API Explorer](https://developers.facebook.com/tools/explorer), com o token acima, rode:
+
+```
+me/accounts?fields=name,instagram_business_account
+```
+
+O número dentro de `instagram_business_account` (começa com `1784...`) é o `IG_USER_ID`.
+
+### 5. Segredos no GitHub
+
+No repositório `ultraorca-frontend` → **Settings → Secrets and variables → Actions → New repository secret**. Crie os 4:
+
+| Nome | Valor |
+|---|---|
+| `IG_USER_ID` | o número do passo 4 |
+| `META_ACCESS_TOKEN` | o token do passo 3 |
+| `SUPABASE_URL` | `https://ixaggpnuhtlcnrxlbuiy.supabase.co` |
+| `SUPABASE_SERVICE_KEY` | Supabase → Project Settings → API keys → `service_role` (é a mesma que vai na Vercel) |
+
+As imagens ficam alguns segundos num bucket público `instagram` do Supabase (o robô cria sozinho) e são apagadas depois que o Instagram publica.
+
+### 6. Testar antes de ligar
+
+GitHub → aba **Actions** → **Instagram — posts automáticos** → **Run workflow**:
+
+1. `mode: previa` → gera as imagens dos próximos 14 dias. Baixe o ZIP no fim da página da execução e confira.
+2. `mode: publicar`, `slot: story` → publica o story de hoje de verdade.
+
+Deu certo? Pronto: a partir daí ele roda sozinho nos horários.
 
 ---
 
-## Criar o arquivo .env
+## Rodar na VPS (recomendado) com o GitHub de reserva
 
-```bash
-cp carousels/.env.example carousels/.env
+A VPS publica no horário exato (07:00 e 18:30). O GitHub roda 1h depois: se a VPS já publicou, ele só confere e para; se ela estiver fora do ar, ele publica.
+
+1. Faça o push de tudo do PC primeiro (a VPS baixa o projeto do GitHub).
+2. No PowerShell do PC, mande o script e rode (troque `minha-vps` pelo nome que você usa no `ssh`):
+
+```
+scp carousels\vps\setup-vps.sh minha-vps:~/
+ssh minha-vps "bash ~/setup-vps.sh"
 ```
 
-Abra `carousels/.env` e preencha:
+3. Ele para 2 vezes pedindo uma coisa: colar uma chave em GitHub → Settings → Deploy keys (só leitura), e preencher `carousels/.env` com os 4 valores do passo 5. Depois de cada uma, rode `bash ~/setup-vps.sh` de novo.
+4. No fim ele testa, liga o cron e mostra as duas linhas criadas. O log fica em `~/instagram.log`.
 
-```env
-IG_USER_ID=123456789
-META_ACCESS_TOKEN=EAAxxxxx...
-SUPABASE_URL=https://abcdefgh.supabase.co
-SUPABASE_SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+## Mudar o conteúdo
+
+- Textos, dicas, perguntas, datas e fotos: `carousels/lib/content.cjs`
+- Carrosséis e os 30 stories antigos: `carousels/slides/*.html`
+- Depois de mudar `content.cjs`, gere o calendário de novo:
+
+```
+cd carousels
+npm install
+npx playwright install chromium
+node plan.cjs        # refaz schedule.json e CALENDARIO.md
+node preview.cjs     # imagens dos próximos 14 dias em output/preview/index.html
 ```
 
----
+O que já foi publicado não sai de novo (fica anotado no Supabase em `instagram/_estado/publicados.json`).
 
-## Usar
+## Fotos
 
-**Postar o carrossel do dia:**
-```bash
-node carousels/autopost.cjs
-```
+As fotos de fundo são do [Pexels](https://www.pexels.com/license/) (uso comercial liberado, crédito não é obrigatório). Se alguma foto sair do ar, o post é publicado com o fundo azul padrão, sem quebrar.
 
-**Testar com uma data específica:**
-```bash
-node carousels/autopost.cjs 2026-04-01
-```
+## Se der erro
 
-**Regenerar as imagens (se editar algum HTML):**
-```bash
-node carousels/screenshot.cjs
-```
+O GitHub manda e-mail quando uma execução falha. Os mais comuns:
 
----
+- **token expirado ou inválido** → gere outro token (passo 3) e atualize `META_ACCESS_TOKEN`.
+- **The user is not an Instagram Business** → a conta voltou a ser pessoal/criador. Refaça o passo 1.
+- **Falta a variável ...** → algum segredo do passo 5 ficou faltando.
 
-## Automatizar no Windows (opcional)
-
-Para rodar sozinho todo dia às 18h30 sem abrir o computador:
-
-1. Abra o **Agendador de Tarefas** do Windows
-2. Criar Tarefa Básica → nome: "Instagram UltraOrça"
-3. Disparador: **Diariamente às 18:30**
-4. Ação: **Iniciar um programa**
-   - Programa: `node`
-   - Argumentos: `C:\Users\Victor\Desktop\Projetos\orcasimples\orcasimples-frontend\carousels\autopost.cjs`
-   - Iniciar em: `C:\Users\Victor\Desktop\Projetos\orcasimples\orcasimples-frontend`
-
-> ⚠️ O computador precisa estar ligado no horário agendado.
-
----
-
-## Renovação do token (todo mês)
-
-O token expira em 60 dias. No dia 1 de cada mês:
-
-1. Volte ao [Graph API Explorer](https://developers.facebook.com/tools/explorer)
-2. Gere novo token curto com as mesmas permissões
-3. Converta em token longo (passo 3.3)
-4. Atualize o valor de `META_ACCESS_TOKEN` no `carousels/.env`
-
----
-
-## Ajustar o cronograma
-
-Edite `carousels/schedule.json` para mudar datas, captions ou ordem dos posts.
-
-Para adicionar novo post, copie um item existente e altere:
-- `"date"`: data no formato `YYYY-MM-DD`
-- `"carousel"`: nome da pasta em `carousels/output/`
-- `"caption"`: legenda do Instagram
-- `"posted": false`
+Se o repositório for público e ficar 60 dias sem nenhum commit, o GitHub pausa os horários. É só entrar em Actions e clicar em **Enable workflow**.
