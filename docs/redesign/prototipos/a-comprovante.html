@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direção A · Comprovante · protótipo</title>
+<!-- Protótipo de direção de arte. Dados de exemplo. No app, as fontes serão auto-hospedadas via @fontsource. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --papel:#ffffff; --balcao:#e8ecea; --balcao-2:#dde3e0; --tinta:#0f1b17; --tinta-2:#46524d;
+  --fio:#c4cdc9; --verde:#0a6b47; --verde-2:#08573a; --ambar:#a15c00; --vermelho:#b3261e;
+  --sans:"Atkinson Hyperlegible Next",system-ui,sans-serif; --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --r-campo:10px; --r-folha:14px; --r-botao:12px;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--sans);background:#c9d0cc;color:var(--tinta);min-height:100vh;display:flex;gap:48px;justify-content:center;align-items:flex-start;padding:40px 24px;flex-wrap:wrap}
+.legenda{width:390px;font-size:14px;color:var(--tinta-2);margin-bottom:10px;line-height:1.4}
+.legenda b{color:var(--tinta)}
+.phone{width:390px;height:844px;overflow:auto;background:var(--balcao);border-radius:28px;position:relative;box-shadow:0 30px 60px -30px rgba(15,27,23,.45);scrollbar-width:none}
+.phone::-webkit-scrollbar{display:none}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* casca do app */
+.topo{position:sticky;top:0;z-index:2;background:var(--tinta);color:#fff;display:flex;align-items:center;gap:8px;padding:12px 12px 12px 8px;min-height:60px}
+.topo a{color:#fff;display:grid;place-items:center;width:44px;height:44px;border-radius:10px}
+.topo h1{font-size:19px;font-weight:700;flex:1}
+.topo .num{font-size:15px;color:#c8d6cf}
+.faixa{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:15px;font-weight:600;background:var(--balcao-2);color:var(--tinta-2)}
+.faixa .num{margin-left:auto;font-size:14px}
+.conteudo{padding:16px 16px 24px;display:flex;flex-direction:column;gap:22px}
+h2{font-size:18px;font-weight:800;margin-bottom:10px}
+label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+.campo{width:100%;height:52px;border:1.5px solid var(--fio);border-radius:var(--r-campo);background:var(--papel);font:inherit;font-size:17px;padding:0 14px;color:var(--tinta)}
+.campo:focus{outline:3px solid var(--tinta);outline-offset:1px;border-color:var(--tinta)}
+.par{display:flex;flex-direction:column;gap:14px}
+.dica{font-size:14px;color:var(--tinta-2);margin-top:6px}
+
+/* assinatura: a folha de comprovante, com serrilha */
+.folha{background:var(--papel);border-radius:4px;padding:8px 0;
+  -webkit-mask:radial-gradient(5px at 50% 0,#0000 97%,#000) 0 0/14px 51% repeat-x,radial-gradient(5px at 50% 100%,#0000 97%,#000) 0 100%/14px 51% repeat-x;
+          mask:radial-gradient(5px at 50% 0,#0000 97%,#000) 0 0/14px 51% repeat-x,radial-gradient(5px at 50% 100%,#0000 97%,#000) 0 100%/14px 51% repeat-x}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 16px;border-bottom:1px dashed var(--fio);color:inherit;text-decoration:none}
+.item:last-child{border-bottom:0}
+.item .desc{font-size:17px;font-weight:600;line-height:1.3}
+.item .conta{font-size:15px;color:var(--tinta-2)}
+.item .total{font-size:17px;font-weight:700;grid-row:1/3;grid-column:2;align-self:center}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:var(--r-botao);font:inherit;font-size:17px;font-weight:700;text-decoration:none;cursor:pointer;border:0}
+.btn-principal{background:var(--verde);color:#fff;min-height:56px;font-size:18px}
+.btn-principal:active{background:var(--verde-2);transform:scale(.98)}
+.btn-contorno{background:transparent;color:var(--tinta);border:1.5px solid var(--tinta)}
+.btn-texto{background:none;color:var(--tinta);text-decoration:underline;text-underline-offset:4px;min-height:44px;font-weight:600}
+details.mais{background:var(--papel);border-radius:var(--r-folha);border:1.5px solid var(--fio)}
+details.mais summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;min-height:56px}
+details.mais summary::-webkit-details-marker{display:none}
+details.mais summary span{flex:1}
+details.mais summary b{display:block;font-size:17px}
+details.mais summary small{font-size:14px;color:var(--tinta-2)}
+details[open] summary svg{transform:rotate(180deg)}
+.opcoes{padding:4px 16px 16px;display:flex;flex-direction:column;gap:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg span{display:grid;place-items:center;min-height:44px;border:1.5px solid var(--fio);border-radius:10px;font-weight:600}
+.seg span.on{border-color:var(--tinta);background:var(--tinta);color:#fff}
+
+/* barra do polegar: total sempre visível */
+.barra{position:sticky;bottom:0;z-index:2;background:var(--papel);border-top:1px solid var(--fio);padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.barra .linha{display:flex;align-items:baseline;justify-content:space-between}
+.barra .linha span{font-size:15px;color:var(--tinta-2);font-weight:600}
+.barra .linha .num{font-size:28px;font-weight:700;color:var(--tinta)}
+details.outras summary{list-style:none}
+details.outras summary::-webkit-details-marker{display:none}
+.lista-envio{display:grid;gap:8px;margin-top:6px}
+.contador{font-size:14px;color:var(--tinta-2);text-align:center;padding:0 16px 14px}
+
+/* ===== página do cliente ===== */
+.cli{background:var(--papel);min-height:100%}
+.prestador{display:flex;gap:14px;align-items:center;padding:22px 20px 18px}
+.logo{width:56px;height:56px;border-radius:12px;background:#1d4c7a;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px}
+.prestador b{font-size:20px;display:block}
+.prestador small{font-size:15px;color:var(--tinta-2)}
+.status{display:flex;align-items:center;gap:10px;padding:12px 20px;color:#fff;font-weight:700;font-size:16px}
+.status.espera{background:var(--ambar)}
+.status.aceito{background:var(--verde);display:none}
+.doc{padding:18px 20px 8px}
+.doc .cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.doc .cab .num{font-size:16px;font-weight:700}
+.doc p{font-size:16px;color:var(--tinta-2);line-height:1.5}
+.doc p b{color:var(--tinta)}
+.linhas{margin:16px 0;border-top:1.5px solid var(--tinta)}
+.l{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px dashed var(--fio)}
+.l .desc{font-size:17px;font-weight:600}
+.l .conta{font-size:15px;color:var(--tinta-2)}
+.l .total{grid-row:1/3;grid-column:2;align-self:center;font-size:17px;font-weight:700}
+.soma{display:flex;justify-content:space-between;font-size:16px;padding:4px 0;color:var(--tinta-2)}
+.soma.grande{border-top:1.5px solid var(--tinta);margin-top:8px;padding-top:12px;color:var(--tinta);align-items:baseline}
+.soma.grande b{font-size:18px}
+.soma.grande .num{font-size:34px;font-weight:700}
+.obs{margin:18px 0 8px;padding:14px 16px;background:var(--balcao);border-radius:10px;font-size:16px;line-height:1.5}
+.acoes{position:sticky;bottom:0;background:var(--papel);border-top:1px solid var(--fio);padding:12px 20px 16px;display:grid;gap:6px}
+.feito{padding:18px 20px 28px;text-align:center;font-size:14px;color:var(--tinta-2)}
+.feito a{color:var(--tinta)}
+.aceito-msg{display:none;padding:12px 20px 18px;font-size:16px;line-height:1.5}
+#aceito:target .status.espera,#aceito:target .acoes{display:none}
+#aceito:target .status.aceito,#aceito:target .aceito-msg{display:flex}
+</style>
+</head>
+<body>
+
+<!-- ============ TELA 1: NOVO ORÇAMENTO (prestador) ============ -->
+<div>
+  <p class="legenda"><b>Tela 1 · Novo orçamento</b> (prestador, celular). Os itens ficam numa folha de comprovante com serrilha. O total e o envio ficam presos embaixo, no alcance do polegar.</p>
+  <div class="phone">
+    <header class="topo">
+      <a href="#" aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></a>
+      <h1>Novo orçamento</h1>
+      <span class="num">Nº 0129</span>
+    </header>
+    <div class="faixa"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M20 6 9 17l-5-5"/></svg>Rascunho salvo <span class="num">14:32</span></div>
+
+    <main class="conteudo">
+      <section>
+        <h2>Cliente</h2>
+        <div class="par">
+          <div><label for="a-nome">Nome do cliente</label><input id="a-nome" class="campo" value="Mariana Souza"></div>
+          <div><label for="a-zap">WhatsApp do cliente</label><input id="a-zap" class="campo num" value="(14) 99812-3344" inputmode="tel"><p class="dica">Usado para enviar o orçamento direto para ela.</p></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Serviços e materiais</h2>
+        <div class="folha">
+          <a class="item" href="#"><span class="desc">Troca de disjuntor bipolar 40&nbsp;A</span><span class="conta num">1 × R$ 85,00</span><span class="total num">R$ 85,00</span></a>
+          <a class="item" href="#"><span class="desc">Instalação de tomada 20&nbsp;A</span><span class="conta num">3 × R$ 45,00</span><span class="total num">R$ 135,00</span></a>
+          <a class="item" href="#"><span class="desc">Cabo flexível 6&nbsp;mm (metro)</span><span class="conta num">12 × R$ 9,50</span><span class="total num">R$ 114,00</span></a>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px">
+          <button class="btn btn-contorno"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Adicionar item</button>
+          <button class="btn btn-contorno" style="width:56px" aria-label="Calcular preço"><svg class="i" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg></button>
+        </div>
+      </section>
+
+      <details class="mais">
+        <summary><span><b>Como o documento sai</b><small>Modelo moderno · cor verde · vale 15 dias</small></span><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="opcoes">
+          <div><label>Validade</label><div class="seg"><span>7 dias</span><span class="on">15 dias</span><span>30 dias</span></div></div>
+          <div><label for="a-obs">Observações</label><textarea id="a-obs" class="campo" style="height:88px;padding:12px 14px">Material incluso. Garantia de 90 dias no serviço.</textarea></div>
+          <div><label>Desconto</label><input class="campo num" value="R$ 0,00"></div>
+        </div>
+      </details>
+    </main>
+
+    <div class="barra">
+      <div class="linha"><span>Total · 3 itens</span><b class="num">R$ 334,00</b></div>
+      <a class="btn btn-principal" href="#aceito-off" onclick="return false"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.59-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.42-.08-.12-.27-.2-.57-.34M12.05 21.8a9.9 9.9 0 0 1-5.03-1.38l-.36-.22-3.74.99 1-3.65-.24-.38a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88a9.9 9.9 0 0 1 9.88 9.9c0 5.44-4.44 9.88-9.89 9.88m8.41-18.3A11.8 11.8 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.94L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.9 0-3.17-1.24-6.16-3.48-8.4Z"/></svg>Enviar no WhatsApp</a>
+      <details class="outras">
+        <summary class="btn btn-texto">Outras formas de enviar</summary>
+        <div class="lista-envio">
+          <button class="btn btn-contorno"><svg class="i" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copiar link do orçamento</button>
+          <button class="btn btn-contorno"><svg class="i" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Gerar PDF</button>
+          <button class="btn btn-contorno">Só salvar</button>
+        </div>
+      </details>
+    </div>
+    <p class="contador" style="background:var(--papel)">Plano grátis: 3 de 5 orçamentos este mês</p>
+  </div>
+</div>
+
+<!-- ============ TELA 2: ORÇAMENTO PÚBLICO (cliente) ============ -->
+<div id="aceito">
+  <p class="legenda"><b>Tela 2 · Link do orçamento</b> (cliente do prestador, celular). A marca é do prestador. O status fica sempre na mesma faixa. Toque em “Aceitar orçamento” para ver o estado aceito; <a href="#">voltar ao estado inicial</a>.</p>
+  <div class="phone cli">
+    <header class="prestador">
+      <div class="logo">SE</div>
+      <div><b>Silva Elétrica</b><small>Eletricista · Bauru, SP</small></div>
+    </header>
+    <div class="status espera"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Aguardando sua resposta</div>
+    <div class="status aceito"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Você aceitou em 15/12 às 19:42</div>
+
+    <article class="doc">
+      <div class="cab"><b style="font-size:22px">Orçamento</b><span class="num">Nº 0129</span></div>
+      <p>Para <b>Mariana Souza</b><br>Emitido em <span class="num">15/12/2026</span> · vale até <span class="num">30/12/2026</span></p>
+
+      <div class="linhas">
+        <div class="l"><span class="desc">Troca de disjuntor bipolar 40&nbsp;A</span><span class="conta num">1 × R$ 85,00</span><span class="total num">R$ 85,00</span></div>
+        <div class="l"><span class="desc">Instalação de tomada 20&nbsp;A</span><span class="conta num">3 × R$ 45,00</span><span class="total num">R$ 135,00</span></div>
+        <div class="l"><span class="desc">Cabo flexível 6&nbsp;mm (metro)</span><span class="conta num">12 × R$ 9,50</span><span class="total num">R$ 114,00</span></div>
+      </div>
+      <div class="soma"><span>Subtotal</span><span class="num">R$ 334,00</span></div>
+      <div class="soma"><span>Desconto</span><span class="num">R$ 0,00</span></div>
+      <div class="soma grande"><b>Total</b><span class="num">R$ 334,00</span></div>
+
+      <div class="obs"><b>Observações</b><br>Material incluso. Garantia de 90 dias no serviço.</div>
+    </article>
+
+    <p class="aceito-msg">Pronto. A Silva Elétrica já foi avisada e vai combinar o dia do serviço com você pelo WhatsApp.</p>
+
+    <div class="acoes">
+      <a class="btn btn-principal" href="#aceito"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Aceitar orçamento</a>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn btn-contorno">Recusar</button>
+        <button class="btn btn-contorno">Tirar dúvida</button>
+      </div>
+    </div>
+    <p class="feito">Feito com <a href="#">UltraOrça</a></p>
+  </div>
+</div>
+</body>
+</html>
