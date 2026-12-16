@@ -37,6 +37,8 @@
     color: rgb(var(--c-ink));
     background: rgb(var(--c-canvas));
     text-rendering: optimizeLegibility;
+    /* Nada largo empurra a tela para o lado (no html, para não cortar o que é fixo nem quebrar o sticky) */
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
 

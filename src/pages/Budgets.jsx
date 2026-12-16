@@ -1,9 +1,29 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import {
+  Plus, Search, Pencil, Link2, Copy, Trash2, ChevronDown, ReceiptText, SearchX, Check, ChevronRight,
+} from "lucide-react";
 import { getBudgets, deleteBudget, toggleBudgetPublic, updateBudgetStatus, duplicateBudget } from "../services/budgetService";
 import { useToast } from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
 import PaymentSection from "../components/PaymentSection";
+import Header from "../components/Header";
+import Button, { IconButton } from "../components/Button";
+import Input, { Select } from "../components/Input";
+import Sheet from "../components/Sheet";
+import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import WhatsAppIcon from "../components/icons/WhatsAppIcon";
+import { STATUS, STATUS_ESCOLHA } from "../components/status";
+import { money, shortDate } from "../utils/format";
+import { cx } from "../utils/cx";
+
+// Prazo do orçamento (para o selo "Vencido")
+const venceu = (b) => {
+  const d = new Date(b.created_at);
+  d.setDate(d.getDate() + (b.validity_days || 15));
+  return new Date() > d;
+};
 
 export default function Budgets() {
   const toast = useToast();
@@ -23,15 +43,22 @@ export default function Budgets() {
     fetchBudgets();
   }, []);
 
-  // Fecha dropdown de status ao clicar fora
+  // Fecha o menu de status ao clicar fora ou com Esc
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target)) {
         setStatusDropdown(null);
       }
     };
+    const handleKey = (e) => {
+      if (e.key === "Escape") setStatusDropdown(null);
+    };
     document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   async function fetchBudgets() {
@@ -41,34 +68,15 @@ export default function Budgets() {
     setLoading(false);
   }
 
-  const STATUS_OPTIONS = [
-    { value: "pending", label: "Pendente", color: "text-gray-500 bg-gray-100" },
-    { value: "accepted", label: "✓ Aceito", color: "text-green-700 bg-green-100" },
-    { value: "rejected", label: "✗ Recusado", color: "text-red-700 bg-red-100" },
-    { value: "in_negotiation", label: "↔ Em Negociação", color: "text-yellow-700 bg-yellow-100" },
-  ];
-
-  const getStatusStyle = (status) => {
-    if (status === "accepted") return "text-green-700 bg-green-100";
-    if (status === "rejected") return "text-red-700 bg-red-100";
-    if (status === "in_negotiation") return "text-yellow-700 bg-yellow-100";
-    return "text-gray-400 bg-gray-100";
-  };
-
-  const getStatusLabel = (status) => {
-    if (status === "accepted") return "✓ Aceito";
-    if (status === "rejected") return "✗ Recusado";
-    if (status === "in_negotiation") return "↔ Em Negociação";
-    return "Pendente";
-  };
-
   const handleStatusChange = async (budgetId, newStatus) => {
     setStatusDropdown(null);
     try {
       await updateBudgetStatus(budgetId, newStatus);
       setBudgets((prev) => prev.map((b) => b.id === budgetId ? { ...b, status: newStatus } : b));
+      return true;
     } catch {
-      toast.error("Erro ao atualizar status.");
+      toast.error("Não deu para mudar o status. Tente de novo.");
+      return false;
     }
   };
 
@@ -127,7 +135,7 @@ export default function Budgets() {
         toast.success("Orçamento excluído.");
       }
     } catch {
-      toast.error("Erro ao excluir.");
+      toast.error("Não deu para excluir. Tente de novo.");
     } finally {
       setLoading(false);
     }
@@ -175,14 +183,56 @@ export default function Budgets() {
   const rejectedLast30 = budgets.filter((b) => b.status === "rejected" && new Date(b.created_at) >= thirtyDaysAgo);
   const rejectedLast30Value = rejectedLast30.reduce((acc, b) => acc + Number(b.total || 0), 0);
 
+  const resumo = [
+    { rotulo: "Valor total", valor: money(totalValue), extra: "dos resultados" },
+    { rotulo: "Valor médio", valor: money(filteredBudgets.length > 0 ? totalValue / filteredBudgets.length : 0), extra: "por orçamento" },
+    { rotulo: "Aceitos em 30 dias", valor: money(acceptedLast30Value), extra: `${acceptedLast30.length} orçamento${acceptedLast30.length !== 1 ? "s" : ""}` },
+    { rotulo: "Recusados em 30 dias", valor: money(rejectedLast30Value), extra: `${rejectedLast30.length} orçamento${rejectedLast30.length !== 1 ? "s" : ""}` },
+  ];
+
+  const allSelected = filteredBudgets.length > 0 && selectedIds.length === filteredBudgets.length;
+
+  // Menu de status (desktop): o selo vira botão
+  const statusMenu = (b) => (
+    <div className="relative inline-block" ref={statusDropdown === b.id ? statusDropdownRef : null}>
+      <button
+        type="button"
+        onClick={() => setStatusDropdown(statusDropdown === b.id ? null : b.id)}
+        aria-expanded={statusDropdown === b.id}
+        aria-label={`Status: ${STATUS[b.status]?.label || "Aguardando"}. Mudar status`}
+        className="inline-flex min-h-touch items-center gap-1 rounded-field px-1 hover:bg-canvas"
+      >
+        <StatusBadge status={b.status} />
+        <ChevronDown size={16} strokeWidth={2.25} aria-hidden="true" className="text-ink-soft" />
+      </button>
+      {statusDropdown === b.id && (
+        <ul className="absolute left-0 top-full z-sticky mt-1 min-w-[12rem] rounded-control border border-line bg-surface py-1 shadow-raise animate-scale-in origin-top-left">
+          {STATUS_ESCOLHA.map((s) => (
+            <li key={s}>
+              <button
+                type="button"
+                onClick={() => handleStatusChange(b.id, s)}
+                aria-current={b.status === s || undefined}
+                className="flex min-h-touch w-full items-center justify-between gap-3 px-3 hover:bg-canvas"
+              >
+                <StatusBadge status={s} />
+                {b.status === s && <Check size={18} strokeWidth={2.5} aria-hidden="true" className="text-ink" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
   return (
-    <div className="max-w-7xl mx-auto p-6 pb-24 space-y-6">
+    <div className="space-y-5">
       <ConfirmModal
         open={!!confirmDelete}
         message={
           confirmDelete?.bulk
-            ? `Excluir ${confirmDelete?.ids?.length} orçamentos selecionados?`
-            : "Excluir este orçamento?"
+            ? `Excluir ${confirmDelete?.ids?.length} orçamentos selecionados? Não dá para desfazer.`
+            : "Excluir este orçamento? Não dá para desfazer."
         }
         confirmLabel="Excluir"
         danger
@@ -190,398 +240,213 @@ export default function Budgets() {
         onCancel={() => setConfirmDelete(null)}
       />
 
-      {/* Cabeçalho */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-800">Meus Orçamentos</h1>
-          <p className="text-gray-500 text-sm mt-1">
-            {loading ? "Carregando..." : `${budgets.length} orçamento${budgets.length !== 1 ? "s" : ""} no total`}
-          </p>
-        </div>
-        <Link
-          to="/app/new-budget"
-          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-3 rounded-xl shadow transition active:scale-95"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          Novo Orçamento
-        </Link>
-      </div>
+      <Header
+        title="Orçamentos"
+        description={loading ? "Carregando…" : `${budgets.length} orçamento${budgets.length !== 1 ? "s" : ""} no total`}
+        actions={
+          <Button to="/app/new-budget" icon={Plus}>
+            Criar orçamento
+          </Button>
+        }
+      />
 
-      {/* Filtros e busca */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col md:flex-row gap-3 items-center">
-        <div className="relative flex-grow w-full md:w-auto">
-          <input
-            type="text"
-            placeholder="Buscar por cliente ou número..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"
-          />
-          <svg className="w-5 h-5 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          {searchTerm && (
-            <button onClick={() => setSearchTerm("")} className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600 text-lg leading-none">×</button>
-          )}
-        </div>
-
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          className="py-2.5 px-3 bg-gray-50 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full md:w-auto"
-        >
+      {/* Busca e ordem */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+        <Input
+          label="Buscar por cliente ou número"
+          labelClassName="sr-only"
+          type="search"
+          enterKeyHint="search"
+          placeholder="Buscar por cliente ou Nº"
+          prefix={<Search size={20} strokeWidth={2} />}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        <Select label="Ordenar" labelClassName="sr-only" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
           <option value="date_desc">Mais recentes</option>
           <option value="date_asc">Mais antigos</option>
           <option value="value_desc">Maior valor</option>
           <option value="value_asc">Menor valor</option>
           <option value="client">Cliente (A-Z)</option>
-        </select>
-
-        {selectedIds.length > 0 && (
-          <button
-            onClick={handleBulkDelete}
-            className="flex items-center gap-2 bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-bold px-4 py-2.5 rounded-xl text-sm transition whitespace-nowrap"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-            Excluir {selectedIds.length} selecionados
-          </button>
-        )}
+        </Select>
       </div>
 
-      {/* Resumo financeiro */}
-      {!loading && filteredBudgets.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
-            <p className="text-xs text-blue-600 font-medium mb-1">Exibindo</p>
-            <p className="text-2xl font-bold text-blue-700">{filteredBudgets.length}</p>
-            <p className="text-xs text-blue-400">orçamentos</p>
-          </div>
-          <div className="bg-green-50 border border-green-100 rounded-2xl p-4">
-            <p className="text-xs text-green-600 font-medium mb-1">Valor Total</p>
-            <p className="text-xl font-bold text-green-700">
-              {totalValue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-            </p>
-            <p className="text-xs text-green-400">dos resultados</p>
-          </div>
-          <div className="bg-purple-50 border border-purple-100 rounded-2xl p-4">
-            <p className="text-xs text-purple-600 font-medium mb-1">Ticket Médio</p>
-            <p className="text-xl font-bold text-purple-700">
-              {filteredBudgets.length > 0
-                ? (totalValue / filteredBudgets.length).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-                : "R$ 0,00"}
-            </p>
-            <p className="text-xs text-purple-400">por orçamento</p>
-          </div>
-          <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4">
-            <p className="text-xs text-emerald-600 font-medium mb-1">✓ Aceitos (30d)</p>
-            <p className="text-lg font-bold text-emerald-700">
-              {acceptedLast30Value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-            </p>
-            <p className="text-xs text-emerald-500 mt-0.5">{acceptedLast30.length} orçamento{acceptedLast30.length !== 1 ? "s" : ""}</p>
-          </div>
-          <div className="bg-red-50 border border-red-100 rounded-2xl p-4">
-            <p className="text-xs text-red-600 font-medium mb-1">✗ Recusados (30d)</p>
-            <p className="text-lg font-bold text-red-700">
-              {rejectedLast30Value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-            </p>
-            <p className="text-xs text-red-500 mt-0.5">{rejectedLast30.length} orçamento{rejectedLast30.length !== 1 ? "s" : ""}</p>
-          </div>
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-control bg-ink py-2 pl-4 pr-2 text-surface on-dark">
+          <span className="num flex-1 text-label">
+            {selectedIds.length} selecionado{selectedIds.length !== 1 ? "s" : ""}
+          </span>
+          <button type="button" onClick={() => setSelectedIds([])} className="min-h-touch rounded-field px-3 text-label underline underline-offset-4 hover:bg-surface/10">
+            Limpar seleção
+          </button>
+          <Button variant="danger" size="sm" icon={Trash2} onClick={handleBulkDelete}>
+            Excluir
+          </Button>
         </div>
       )}
 
-      {/* Tabela */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        {loading ? (
-          <div className="flex justify-center p-16">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
-          </div>
-        ) : budgets.length === 0 ? (
-          <div className="p-16 text-center flex flex-col items-center">
-            <div className="bg-gray-50 p-5 rounded-full mb-4">
-              <svg className="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
+      {/* Resumo */}
+      {!loading && filteredBudgets.length > 0 && (
+        <dl className="panel grid grid-cols-2 gap-px overflow-hidden bg-line xl:grid-cols-4">
+          {resumo.map((r) => (
+            <div key={r.rotulo} className="bg-surface px-4 py-3">
+              <dt className="text-caption text-ink-soft">{r.rotulo}</dt>
+              <dd className="num mt-0.5 text-title font-bold text-ink">{r.valor}</dd>
+              <dd className="text-caption text-ink-soft">{r.extra}</dd>
             </div>
-            <p className="text-xl font-semibold text-gray-700 mb-2">Nenhum orçamento ainda</p>
-            <p className="text-gray-400 text-sm mb-6">Crie seu primeiro orçamento e ele aparecerá aqui.</p>
-            <Link to="/app/new-budget" className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl transition">
-              Criar agora
-            </Link>
-          </div>
-        ) : filteredBudgets.length === 0 ? (
-          <div className="p-12 text-center text-gray-400">
-            <p className="text-lg">Nenhum resultado para "{searchTerm}"</p>
-            <button onClick={() => setSearchTerm("")} className="text-blue-600 text-sm font-semibold mt-3 hover:underline">
-              Limpar busca
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* ===== CARDS MOBILE (visível apenas em telas < md) ===== */}
-            <div className="md:hidden divide-y divide-gray-100">
-              {filteredBudgets.map((b) => (
-                <div key={b.id} className={`p-4 ${selectedIds.includes(b.id) ? "bg-blue-50" : "bg-white"}`}>
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <div className="flex items-center gap-2 min-w-0">
+          ))}
+        </dl>
+      )}
+
+      {/* Lista */}
+      {loading ? (
+        <div className="space-y-3" role="status" aria-label="Carregando orçamentos">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="skeleton h-24 rounded-sheet" />
+          ))}
+        </div>
+      ) : budgets.length === 0 ? (
+        <EmptyState
+          icon={ReceiptText}
+          title="Nenhum orçamento ainda"
+          action={<Button to="/app/new-budget" icon={Plus} block>Criar orçamento</Button>}
+        >
+          Crie o primeiro e ele aparece aqui, com o status de cada um.
+        </EmptyState>
+      ) : filteredBudgets.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title={`Nada encontrado para “${searchTerm}”`}
+          action={<Button variant="secondary" block onClick={() => setSearchTerm("")}>Limpar busca</Button>}
+        >
+          Confira o nome do cliente ou busque pelo número do orçamento.
+        </EmptyState>
+      ) : (
+        <>
+          {/* ===== ATÉ 1279 px: lista; o toque abre o detalhe ===== */}
+          <ul className="space-y-3 xl:hidden" aria-label="Orçamentos">
+            {filteredBudgets.map((b) => {
+              const marcado = selectedIds.includes(b.id);
+              return (
+                <li key={b.id} className={cx("panel flex items-stretch overflow-hidden", marcado && "border-ink")}>
+                  <label className="grid w-12 shrink-0 cursor-pointer place-items-center border-r border-line has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-ink">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 cursor-pointer accent-ink"
+                      checked={marcado}
+                      onChange={() => handleSelectOne(b.id)}
+                      aria-label={`Selecionar orçamento Nº ${b.display_id || "—"} de ${b.client_name}`}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setViewBudget(b)}
+                    className="flex min-w-0 flex-1 items-center gap-2 py-3 pl-4 pr-2 text-left hover:bg-canvas/60"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-body font-bold text-ink">{b.client_name}</span>
+                        <span className="num shrink-0 text-body font-bold text-ink">{money(b.total)}</span>
+                      </span>
+                      <span className="num mt-0.5 block text-caption text-ink-soft">
+                        Nº {b.display_id || "—"} · {shortDate(b.created_at)}
+                      </span>
+                      <span className="mt-2 flex flex-wrap gap-1.5">
+                        <StatusBadge status={b.status} expired={venceu(b)} />
+                        {b.paid_at && <StatusBadge paid />}
+                      </span>
+                    </span>
+                    <ChevronRight size={22} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ink-soft" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* ===== 1280 px OU MAIS: tabela ===== */}
+          <div className="panel hidden overflow-x-auto xl:block">
+            <table className="w-full text-left">
+              <caption className="sr-only">Seus orçamentos</caption>
+              <thead className="border-b border-line text-caption text-ink-soft">
+                <tr>
+                  <th scope="col" className="w-12 py-2 pl-4">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 cursor-pointer accent-ink"
+                      onChange={handleSelectAll}
+                      checked={allSelected}
+                      aria-label="Selecionar todos"
+                    />
+                  </th>
+                  <th scope="col" className="w-28 px-3 py-2 font-semibold">Nº e data</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Cliente</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Status</th>
+                  <th scope="col" className="px-3 py-2 text-right font-semibold">Valor</th>
+                  <th scope="col" className="px-3 py-2 text-right font-semibold">
+                    <span className="sr-only">Ações</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-dashed divide-line-strong">
+                {filteredBudgets.map((b) => (
+                  <tr key={b.id} className={cx("transition-colors duration-fast hover:bg-canvas/60", selectedIds.includes(b.id) && "bg-canvas")}>
+                    <td className="py-2 pl-4">
                       <input
                         type="checkbox"
-                        className="rounded border-gray-300 w-4 h-4 cursor-pointer shrink-0"
+                        className="h-5 w-5 cursor-pointer accent-ink"
                         checked={selectedIds.includes(b.id)}
                         onChange={() => handleSelectOne(b.id)}
+                        aria-label={`Selecionar orçamento Nº ${b.display_id || "—"}`}
                       />
-                      <div className="min-w-0">
-                        <p className="font-bold text-gray-800 truncate">{b.client_name}</p>
-                        <p className="text-xs text-gray-400 font-mono">#{b.display_id || "—"} · {new Date(b.created_at).toLocaleDateString("pt-BR")}</p>
+                    </td>
+                    <td className="num px-3 py-2">
+                      <span className="block text-body font-bold text-ink">{b.display_id || "—"}</span>
+                      <span className="block text-caption text-ink-soft">{shortDate(b.created_at)}</span>
+                    </td>
+                    <td className="max-w-[16rem] px-3 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setViewBudget(b)}
+                        className="block max-w-full truncate rounded-field text-left text-body font-bold text-ink underline-offset-4 hover:underline"
+                      >
+                        {b.client_name}
+                      </button>
+                      {b.client_address && <p className="truncate text-caption text-ink-soft">{b.client_address}</p>}
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {statusMenu(b)}
+                        {b.paid_at && <StatusBadge paid />}
                       </div>
-                    </div>
-                    <span className="font-bold text-gray-800 text-base shrink-0">
-                      {Number(b.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </span>
-                  </div>
-
-                  <div className="mb-3">
-                    {statusDropdown === b.id ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {STATUS_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.value ?? "null"}
-                            onClick={() => handleStatusChange(b.id, opt.value)}
-                            className={`text-xs font-bold px-2.5 py-1.5 rounded-full border-2 transition ${
-                              (b.status === opt.value || (!b.status && !opt.value))
-                                ? `${opt.color} border-current`
-                                : `${opt.color} border-transparent opacity-60`
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                        <button
-                          onClick={() => setStatusDropdown(null)}
-                          className="text-xs text-gray-400 px-2 py-1.5 hover:text-gray-600"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setStatusDropdown(b.id)}
-                          className={`text-xs font-bold px-2 py-1 rounded-full ${getStatusStyle(b.status)}`}
-                        >
-                          {getStatusLabel(b.status)} ▾
-                        </button>
-                        {b.paid_at && <span className="text-xs font-bold bg-green-600 text-white px-2 py-1 rounded-full">💰 Pago</span>}
-                        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">
-                          {b.validity_days || 15} dias
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Botões de ação — mínimo 44px para facilitar toque */}
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => setViewBudget(b)}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-3 text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg transition text-xs font-semibold"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                      Ver
-                    </button>
-                    <button
-                      onClick={() => navigate(`/app/new-budget?id=${b.id}`)}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-3 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition text-xs font-semibold"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                      Editar
-                    </button>
-                    <button
-                      onClick={() => handleWhatsAppShare(b)}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-3 text-green-600 bg-green-50 hover:bg-green-100 rounded-lg transition text-xs font-semibold"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                      </svg>
-                      WhatsApp
-                    </button>
-                    <button
-                      onClick={() => handleDelete(b.id)}
-                      className="flex items-center justify-center p-3 text-red-500 bg-red-50 hover:bg-red-100 rounded-lg transition"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* ===== TABELA DESKTOP (visível apenas em md+) ===== */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider border-b border-gray-200">
-                  <tr>
-                    <th className="p-4 pl-6 w-10">
-                      <input
-                        type="checkbox"
-                        className="rounded border-gray-300 w-4 h-4 cursor-pointer"
-                        onChange={handleSelectAll}
-                        checked={filteredBudgets.length > 0 && selectedIds.length === filteredBudgets.length}
-                      />
-                    </th>
-                    <th className="p-4 w-16">#</th>
-                    <th className="p-4">Cliente</th>
-                    <th className="p-4 text-right">Valor</th>
-                    <th className="p-4 hidden md:table-cell">Data</th>
-                    <th className="p-4 hidden md:table-cell">Validade</th>
-                    <th className="p-4 hidden md:table-cell">Status</th>
-                    <th className="p-4 text-center">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {filteredBudgets.map((b) => (
-                    <tr
-                      key={b.id}
-                      className={`hover:bg-gray-50 transition group ${selectedIds.includes(b.id) ? "bg-blue-50" : ""}`}
-                    >
-                      <td className="p-4 pl-6">
-                        <input
-                          type="checkbox"
-                          className="rounded border-gray-300 w-4 h-4 cursor-pointer"
-                          checked={selectedIds.includes(b.id)}
-                          onChange={() => handleSelectOne(b.id)}
+                    </td>
+                    <td className="num whitespace-nowrap px-3 py-2 text-right text-body font-bold text-ink">{money(b.total)}</td>
+                    <td className="py-2 pr-2">
+                      <div className="flex items-center justify-end">
+                        <IconButton icon={Pencil} label="Editar" size={20} onClick={() => navigate(`/app/new-budget?id=${b.id}`)} />
+                        <IconButton icon={WhatsAppIcon} label="Enviar no WhatsApp" size={20} onClick={() => handleWhatsAppShare(b)} />
+                        <IconButton
+                          icon={copiedId === b.id ? Check : Link2}
+                          label={copiedId === b.id ? "Link copiado" : "Copiar link"}
+                          size={20}
+                          onClick={() => handleShareLink(b)}
                         />
-                      </td>
-                      <td className="p-4 font-mono text-gray-400 font-bold text-sm">
-                        #{b.display_id || "—"}
-                      </td>
-                      <td className="p-4">
-                        <p className="font-semibold text-gray-800">{b.client_name}</p>
-                        {b.client_address && (
-                          <p className="text-xs text-gray-400 truncate max-w-[200px]">{b.client_address}</p>
-                        )}
-                      </td>
-                      <td className="p-4 text-right">
-                        <span className="font-bold text-gray-800">
-                          {Number(b.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                        </span>
-                      </td>
-                      <td className="p-4 text-sm text-gray-400 hidden md:table-cell">
-                        {new Date(b.created_at).toLocaleDateString("pt-BR")}
-                      </td>
-                      <td className="p-4 hidden md:table-cell">
-                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                          {b.validity_days || 15} dias
-                        </span>
-                      </td>
-                      <td className="p-4 hidden md:table-cell relative">
-                        <div className="relative inline-block" ref={statusDropdown === b.id ? statusDropdownRef : null}>
-                          <button
-                            onClick={() => setStatusDropdown(statusDropdown === b.id ? null : b.id)}
-                            className={`text-xs font-bold px-2 py-1 rounded-full cursor-pointer hover:opacity-80 transition ${getStatusStyle(b.status)}`}
-                            title="Alterar status"
-                          >
-                            {getStatusLabel(b.status)} ▾
-                          </button>
-                          {b.paid_at && <span className="ml-1 text-xs font-bold bg-green-600 text-white px-2 py-1 rounded-full">💰 Pago</span>}
-                          {statusDropdown === b.id && (
-                            <div className="absolute left-0 top-8 z-20 bg-white border border-gray-200 rounded-xl shadow-xl py-1 min-w-[160px]">
-                              {STATUS_OPTIONS.map((opt) => (
-                                <button
-                                  key={opt.value ?? "null"}
-                                  onClick={() => handleStatusChange(b.id, opt.value)}
-                                  className={`w-full text-left px-3 py-2 text-xs font-semibold hover:bg-gray-50 transition ${b.status === opt.value || (!b.status && !opt.value) ? "opacity-50 cursor-default" : ""}`}
-                                >
-                                  <span className={`px-2 py-0.5 rounded-full ${opt.color}`}>{opt.label}</span>
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-4 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <button
-                            onClick={() => setViewBudget(b)}
-                            className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition"
-                            title="Ver detalhes"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                            </svg>
-                          </button>
-                          <button
-                            onClick={() => navigate(`/app/new-budget?id=${b.id}`)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                            title="Editar"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                          </button>
-                          <button
-                            onClick={() => handleShareLink(b)}
-                            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg transition text-xs font-semibold ${copiedId === b.id ? "bg-green-100 text-green-700" : b.is_public ? "text-green-600 hover:bg-green-50" : "text-gray-400 hover:bg-gray-100 hover:text-gray-600"}`}
-                            title={b.is_public ? "Link ativo — copiar" : "Gerar link público"}
-                          >
-                            {copiedId === b.id ? (
-                              <>
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                                <span>Copiado!</span>
-                              </>
-                            ) : (
-                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                              </svg>
-                            )}
-                          </button>
-                          <button
-                            onClick={() => handleDuplicate(b)}
-                            className="p-2 text-purple-500 hover:bg-purple-50 rounded-lg transition"
-                            title="Duplicar orçamento"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                            </svg>
-                          </button>
-                          <button
-                            onClick={() => handleDelete(b.id)}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"
-                            title="Excluir"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {/* fim tabela desktop */}
+                        <IconButton icon={Copy} label="Duplicar" size={20} onClick={() => handleDuplicate(b)} />
+                        <IconButton icon={Trash2} label="Excluir" size={20} tone="danger" onClick={() => handleDelete(b.id)} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-            <div className="p-4 border-t border-gray-100 text-xs text-gray-400 text-center">
-              Mostrando {filteredBudgets.length} de {budgets.length} orçamentos
-            </div>
-          </>
-        )}
-      </div>
+          <p className="text-center text-caption text-ink-soft">
+            Mostrando <span className="num">{filteredBudgets.length}</span> de <span className="num">{budgets.length}</span> orçamentos
+          </p>
+        </>
+      )}
 
-      {/* Modal de detalhes do orçamento */}
+      {/* Detalhe do orçamento */}
       {viewBudget && (
         <BudgetDetailModal
           budget={viewBudget}
@@ -591,130 +456,131 @@ export default function Budgets() {
             setBudgets((prev) => prev.map((b) => (b.id === updated.id ? { ...b, ...updated } : b)));
             setViewBudget((v) => ({ ...v, ...updated }));
           }}
+          onStatusChange={async (s) => {
+            if (await handleStatusChange(viewBudget.id, s)) setViewBudget((v) => ({ ...v, status: s }));
+          }}
+          onWhatsApp={() => handleWhatsAppShare(viewBudget)}
+          onCopyLink={() => handleShareLink(viewBudget)}
+          copied={copiedId === viewBudget.id}
+          onDuplicate={() => {
+            handleDuplicate(viewBudget);
+            setViewBudget(null);
+          }}
+          onDelete={() => {
+            handleDelete(viewBudget.id);
+            setViewBudget(null);
+          }}
         />
       )}
     </div>
   );
 }
 
-function BudgetDetailModal({ budget, onClose, onEdit, onUpdated }) {
+function BudgetDetailModal({ budget, onClose, onEdit, onUpdated, onStatusChange, onWhatsApp, onCopyLink, copied, onDuplicate, onDelete }) {
   const issueDate = new Date(budget.created_at);
   const expiryDate = new Date(issueDate);
   expiryDate.setDate(expiryDate.getDate() + (budget.validity_days || 15));
   const isExpired = new Date() > expiryDate;
   const items = Array.isArray(budget.items) ? budget.items : [];
   const total = Number(budget.total || 0);
-  const primaryColor = budget.primary_color || "#2563eb";
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 animate-scale-in" onClick={onClose}>
-      <div
-        className="bg-white w-full md:max-w-2xl md:rounded-2xl rounded-t-2xl shadow-2xl max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Cabeçalho colorido */}
-        <div className="p-5 text-white flex justify-between items-start" style={{ backgroundColor: primaryColor }}>
-          <div>
-            <p className="text-white/70 text-xs font-medium mb-1">Orçamento #{budget.display_id || "—"}</p>
-            <h2 className="text-xl font-bold">{budget.client_name}</h2>
-            {budget.client_address && <p className="text-white/80 text-sm mt-0.5">{budget.client_address}</p>}
+    <Sheet
+      open
+      onClose={onClose}
+      size="lg"
+      title={budget.client_name}
+      description={`Nº ${budget.display_id || "—"} · emitido em ${shortDate(issueDate)}`}
+      footer={
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="secondary" icon={Pencil} onClick={() => { onClose(); onEdit(budget.id); }}>
+            Editar
+          </Button>
+          <Button icon={WhatsAppIcon} onClick={onWhatsApp}>
+            Enviar
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-6">
+        {/* Situação */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={budget.status} expired={isExpired} />
+            {budget.paid_at && <StatusBadge paid />}
           </div>
-          <div className="flex flex-col items-end gap-2">
-            {budget.status === "accepted" && (
-              <span className="bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full">✓ Aceito</span>
-            )}
-            {isExpired && budget.status !== "accepted" && (
-              <span className="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">Expirado</span>
-            )}
-            <button onClick={onClose} className="text-white/70 hover:text-white p-1 rounded-lg transition mt-1">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+          <p className={cx("text-caption", isExpired && budget.status !== "accepted" ? "font-semibold text-danger" : "text-ink-soft")}>
+            {isExpired ? "Validade terminou em " : "Vale até "}
+            <span className="num">{shortDate(expiryDate)}</span> ({budget.validity_days || 15} dias)
+          </p>
+          {budget.client_address && <p className="text-body text-ink-soft">{budget.client_address}</p>}
+        </div>
+
+        {/* Itens */}
+        <div>
+          <ul className="border-t-[1.5px] border-ink" aria-label="Itens">
+            {items.map((item, idx) => {
+              const qty = Number(item.quantity || 1);
+              const price = Number(item.price || 0);
+              return (
+                <li key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-dashed border-line-strong py-2.5">
+                  <span className="break-words text-body text-ink">{item.description}</span>
+                  <span className="num row-span-2 self-center text-body font-bold text-ink">{money(qty * price)}</span>
+                  <span className="num text-caption text-ink-soft">
+                    {qty} × {money(price)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-1 flex items-baseline justify-between border-t-[1.5px] border-ink pt-3">
+            <span className="text-title text-ink">Total</span>
+            <span className="num text-amount font-bold text-ink">{money(total)}</span>
           </div>
         </div>
 
-        <div className="p-5 space-y-5">
-          {/* Datas */}
-          <div className="flex gap-6 text-sm text-gray-500">
-            <div>
-              <p className="text-xs font-bold text-gray-400 uppercase mb-0.5">Emissão</p>
-              <p>{issueDate.toLocaleDateString("pt-BR")}</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-gray-400 uppercase mb-0.5">Validade</p>
-              <p className={isExpired ? "text-red-500 font-medium" : ""}>{expiryDate.toLocaleDateString("pt-BR")}</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-gray-400 uppercase mb-0.5">Dias</p>
-              <p>{budget.validity_days || 15} dias</p>
-            </div>
-          </div>
+        {/* Recebimento e recibo */}
+        <PaymentSection budget={budget} onUpdated={onUpdated} />
 
-          {/* Itens */}
-          <div>
-            <p className="text-xs font-bold text-gray-400 uppercase mb-2">Itens</p>
-            <div className="border border-gray-200 rounded-xl overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-gray-400 text-xs uppercase">
-                  <tr>
-                    <th className="p-3 text-left">Descrição</th>
-                    <th className="p-3 text-center w-14">Qtd</th>
-                    <th className="p-3 text-right w-28">Unit.</th>
-                    <th className="p-3 text-right w-28">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {items.map((item, idx) => {
-                    const qty = Number(item.quantity || 1);
-                    const price = Number(item.price || 0);
-                    return (
-                      <tr key={idx}>
-                        <td className="p-3 text-gray-800">{item.description}</td>
-                        <td className="p-3 text-center text-gray-500">{qty}</td>
-                        <td className="p-3 text-right text-gray-500">
-                          {price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                        </td>
-                        <td className="p-3 text-right font-semibold text-gray-800">
-                          {(qty * price).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+        {/* Mudar o status à mão */}
+        <fieldset>
+          <legend className="mb-2 text-label text-ink">Mudar status</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {STATUS_ESCOLHA.map((s) => {
+              const { label, Icon } = STATUS[s];
+              const atual = budget.status === s || (!budget.status && s === "pending");
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={atual}
+                  onClick={() => !atual && onStatusChange(s)}
+                  className={cx(
+                    "flex min-h-touch items-center justify-center gap-1.5 rounded-field border-[1.5px] px-2 text-label transition-colors duration-fast",
+                    atual ? "border-ink bg-ink text-surface" : "border-line-strong text-ink hover:border-ink"
+                  )}
+                >
+                  <Icon size={18} strokeWidth={2.25} aria-hidden="true" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
+        </fieldset>
 
-          {/* Total */}
-          <div className="flex justify-between items-center p-4 rounded-xl text-white font-bold" style={{ backgroundColor: primaryColor }}>
-            <span>Total Geral</span>
-            <span className="text-xl">{total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-          </div>
-
-          {/* Recebimento e recibo */}
-          <PaymentSection budget={budget} onUpdated={onUpdated} />
-
-          {/* Ações */}
-          <div className="flex gap-3 pt-1">
-            <button
-              onClick={() => { onClose(); onEdit(budget.id); }}
-              className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-              Editar Orçamento
-            </button>
-            <button
-              onClick={onClose}
-              className="px-5 py-3 border border-gray-200 text-gray-600 hover:bg-gray-50 font-medium rounded-xl transition"
-            >
-              Fechar
-            </button>
-          </div>
+        {/* Outras ações */}
+        <div className="grid grid-cols-1 gap-2 border-t border-line pt-4 sm:grid-cols-3">
+          <Button variant="ghost" size="sm" icon={copied ? Check : Link2} onClick={onCopyLink}>
+            {copied ? "Link copiado" : "Copiar link"}
+          </Button>
+          <Button variant="ghost" size="sm" icon={Copy} onClick={onDuplicate}>
+            Duplicar
+          </Button>
+          <Button variant="ghost-danger" size="sm" icon={Trash2} onClick={onDelete}>
+            Excluir
+          </Button>
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

@@ -19,6 +19,7 @@ const VARIANTS = {
   "danger-outline": "bg-surface text-danger border-[1.5px] border-danger hover:bg-danger-soft active:bg-danger-soft",
   dark: "bg-ink text-surface hover:bg-ink/90 active:bg-ink/90",
   ghost: "bg-transparent text-ink hover:bg-ink/5 active:bg-ink/10",
+  "ghost-danger": "bg-transparent text-danger hover:bg-danger-soft active:bg-danger-soft",
   text: "bg-transparent text-ink underline underline-offset-4 decoration-1 hover:decoration-2",
 };
 
@@ -93,7 +94,13 @@ export const IconButton = forwardRef(function IconButton(
       title={label}
       className={cx(
         "inline-grid place-items-center min-w-touch min-h-touch rounded-field transition-colors duration-fast ease-out active:scale-[0.96]",
-        tone === "dark" ? "text-surface hover:bg-surface/10 active:bg-surface/15" : "text-ink hover:bg-ink/5 active:bg-ink/10",
+        tone === "dark"
+          ? "text-surface hover:bg-surface/10 active:bg-surface/15"
+          : tone === "danger"
+            ? "text-ink-soft hover:bg-danger-soft hover:text-danger active:bg-danger-soft"
+            : tone === "soft"
+              ? "text-ink-soft hover:bg-ink/5 hover:text-ink active:bg-ink/10"
+              : "text-ink hover:bg-ink/5 active:bg-ink/10",
         className
       )}
       {...rest}

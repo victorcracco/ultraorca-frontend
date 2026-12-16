@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IconButton } from "./Button";
 import { cx } from "../utils/cx";
@@ -37,7 +38,7 @@ export default function Sheet({ open, onClose, title, description, children, foo
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-modal flex items-end justify-center bg-ink/50 animate-fade-in md:items-center md:p-6" onClick={onClose}>
       <div
         ref={panelRef}
@@ -71,6 +72,7 @@ export default function Sheet({ open, onClose, title, description, children, foo
           <div className="border-t border-line px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 md:pb-4">{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

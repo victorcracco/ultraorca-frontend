@@ -644,7 +644,7 @@ export default function NewBudget() {
                       <li key={item.id} className="space-y-3 py-4">
                         <div className="-mb-1 flex items-center justify-between">
                           <span className="text-label text-ink">Item {n}</span>
-                          <IconButton icon={Trash2} label={`Remover item ${n}`} className="-mr-2 text-ink-soft hover:text-danger" onClick={() => removeItem(item.id)} />
+                          <IconButton icon={Trash2} label={`Remover item ${n}`} tone="danger" className="-mr-2" onClick={() => removeItem(item.id)} />
                         </div>
                         <Input
                           label="Descrição do serviço ou produto"

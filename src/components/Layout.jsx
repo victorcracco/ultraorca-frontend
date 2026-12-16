@@ -180,7 +180,7 @@ export default function Layout() {
         </header>
 
         {/* CONTEÚDO */}
-        <main className="w-full flex-1 overflow-x-clip px-4 pt-5 pb-nav md:px-10 md:pb-12 md:pt-9">
+        <main className="w-full flex-1 px-4 pt-5 pb-nav md:px-10 md:pb-12 md:pt-9">
           <div className="mx-auto w-full max-w-[70rem]">
             {/* A moldura fica na tela enquanto a página seguinte carrega */}
             <Suspense

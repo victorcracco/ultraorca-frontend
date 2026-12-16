@@ -1,9 +1,13 @@
 import React, { useState } from "react";
+import { Banknote, ReceiptText, Undo2 } from "lucide-react";
 import { supabase } from "../services/supabase";
 import { markBudgetPaid, unmarkBudgetPaid, getMyPlan, PAYMENT_METHODS } from "../services/budgetService";
 import { useToast } from "./Toast";
+import Button from "./Button";
+import Input from "./Input";
+import { money } from "../utils/format";
+import { cx } from "../utils/cx";
 
-const money = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
 // Recebimento de um orçamento: registrar pagamento, gerar recibo, desfazer.
@@ -24,7 +28,7 @@ export default function PaymentSection({ budget, onUpdated }) {
       setOpen(false);
       onUpdated?.(updated);
     } catch {
-      toast.error("Não foi possível registrar o pagamento.");
+      toast.error("Não deu para registrar o pagamento. Confira a internet e tente de novo.");
     } finally {
       setSaving(false);
     }
@@ -36,7 +40,7 @@ export default function PaymentSection({ budget, onUpdated }) {
       toast.info("Pagamento desfeito.");
       onUpdated?.(updated);
     } catch {
-      toast.error("Não foi possível desfazer.");
+      toast.error("Não deu para desfazer. Tente de novo.");
     }
   };
 
@@ -52,7 +56,7 @@ export default function PaymentSection({ budget, onUpdated }) {
       await generateReceiptPDF({ budget, companyData: profile, isPro: plan.is_pro });
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao gerar o recibo.");
+      toast.error("Não deu para gerar o recibo. Tente de novo.");
     } finally {
       setGenerating(false);
     }
@@ -60,70 +64,86 @@ export default function PaymentSection({ budget, onUpdated }) {
 
   if (budget.paid_at) {
     return (
-      <div className="border border-green-200 bg-green-50 rounded-xl p-4">
+      <section aria-label="Pagamento" className="rounded-control bg-accent-soft p-4">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-green-800 font-bold">💰 Pago: {money(budget.paid_amount)}</p>
-            <p className="text-sm text-green-700">
-              {new Date(budget.paid_at).toLocaleDateString("pt-BR")}
-              {budget.payment_method ? ` · ${budget.payment_method}` : ""}
-            </p>
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-field bg-accent text-surface">
+              <Banknote size={22} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-body font-bold text-ink">
+                Pago: <span className="num">{money(budget.paid_amount)}</span>
+              </p>
+              <p className="text-caption text-ink-soft">
+                <span className="num">{new Date(budget.paid_at).toLocaleDateString("pt-BR")}</span>
+                {budget.payment_method ? ` · ${budget.payment_method}` : ""}
+              </p>
+            </div>
           </div>
-          <button onClick={handleUndo} className="text-xs text-gray-500 underline">Desfazer</button>
+          <Button variant="ghost" size="sm" icon={Undo2} onClick={handleUndo} className="-mr-2 -mt-1">
+            Desfazer
+          </Button>
         </div>
-        <button
-          onClick={handleReceipt}
-          disabled={generating}
-          className="mt-3 w-full py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition disabled:opacity-60"
-        >
-          {generating ? "Gerando recibo..." : "🧾 Gerar recibo em PDF"}
-        </button>
-      </div>
+        <Button block icon={ReceiptText} loading={generating} onClick={handleReceipt} className="mt-4">
+          {generating ? "Gerando recibo…" : "Gerar recibo"}
+        </Button>
+      </section>
     );
   }
 
   if (!open) {
     return (
-      <button
-        onClick={() => setOpen(true)}
-        className="w-full py-3 border-2 border-dashed border-green-300 text-green-700 font-bold rounded-xl hover:bg-green-50 transition"
-      >
-        💰 O cliente pagou? Registrar pagamento
-      </button>
+      <section aria-label="Pagamento" className="rounded-control border-[1.5px] border-dashed border-line-strong p-4">
+        <p className="mb-3 text-body text-ink-soft">O cliente pagou? Registre para o valor entrar no Meu Caixa e gerar o recibo.</p>
+        <Button variant="secondary" block icon={Banknote} onClick={() => setOpen(true)}>
+          Registrar pagamento
+        </Button>
+      </section>
     );
   }
 
   return (
-    <div className="border border-green-200 rounded-xl p-4 space-y-3">
-      <p className="font-bold text-gray-800">Registrar pagamento</p>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm text-gray-600">
-          Valor recebido (R$)
-          <input type="number" min="0" step="0.01" inputMode="decimal" value={form.amount}
-            onChange={(e) => setForm({ ...form, amount: e.target.value })}
-            className="mt-1 w-full p-2.5 border border-gray-300 rounded-lg" />
-        </label>
-        <label className="text-sm text-gray-600">
-          Data
-          <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}
-            className="mt-1 w-full p-2.5 border border-gray-300 rounded-lg" />
-        </label>
+    <section aria-labelledby="titulo-pagamento" className="space-y-4 rounded-control border-[1.5px] border-ink p-4">
+      <p id="titulo-pagamento" className="text-title text-ink">Registrar pagamento</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Input
+          label="Valor recebido"
+          prefix="R$"
+          type="number"
+          min="0"
+          step="0.01"
+          inputMode="decimal"
+          inputClassName="num"
+          value={form.amount}
+          onChange={(e) => setForm({ ...form, amount: e.target.value })}
+        />
+        <Input label="Data" type="date" inputClassName="num" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
       </div>
-      <div className="flex flex-wrap gap-2">
-        {PAYMENT_METHODS.map((m) => (
-          <button key={m} type="button" onClick={() => setForm({ ...form, method: m })}
-            className={`px-3 py-1.5 rounded-full text-sm font-semibold border ${form.method === m ? "bg-green-600 text-white border-green-600" : "border-gray-300 text-gray-600"}`}>
-            {m}
-          </button>
-        ))}
+      <fieldset>
+        <legend className="mb-2 text-label text-ink">Forma de pagamento</legend>
+        <div className="flex flex-wrap gap-2">
+          {PAYMENT_METHODS.map((m) => (
+            <label
+              key={m}
+              className={cx(
+                "inline-flex min-h-touch cursor-pointer items-center rounded-full border-[1.5px] px-4 text-label transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-ink",
+                form.method === m ? "border-ink bg-ink text-surface" : "border-line-strong text-ink hover:border-ink"
+              )}
+            >
+              <input type="radio" name={`forma-${budget.id}`} value={m} checked={form.method === m} onChange={() => setForm({ ...form, method: m })} className="sr-only" />
+              {m}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="grid grid-cols-[1fr_auto] gap-3">
+        <Button icon={Banknote} loading={saving} onClick={handleSave}>
+          {saving ? "Salvando…" : "Confirmar pagamento"}
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          Cancelar
+        </Button>
       </div>
-      <div className="flex gap-2">
-        <button onClick={handleSave} disabled={saving}
-          className="flex-1 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl disabled:opacity-60">
-          {saving ? "Salvando..." : "Confirmar pagamento"}
-        </button>
-        <button onClick={() => setOpen(false)} className="px-4 py-3 border border-gray-200 rounded-xl text-gray-600">Cancelar</button>
-      </div>
-    </div>
+    </section>
   );
 }

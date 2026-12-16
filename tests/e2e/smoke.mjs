@@ -118,6 +118,36 @@ try {
     esperar((await page.getByText("Orçamento gerado com").count()) === 0, "Pro não deveria mostrar o selo");
     esperar((await page.getByText("Criar minha conta grátis").count()) === 0, "Pro não deveria mostrar o convite");
   }, { loggedIn: false });
+
+  await caso("orçamentos: registrar pagamento e gerar recibo", async (page, state) => {
+    await page.goto(`${BASE}/app/budgets`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /Mariana Couto/ }).first().click();
+    const folha = page.getByRole("dialog", { name: "Mariana Couto" });
+    await folha.getByRole("button", { name: "Registrar pagamento" }).click();
+    await folha.getByText("Cartão de débito").click();
+    await folha.getByRole("button", { name: "Confirmar pagamento" }).click();
+    await folha.getByText("Pago:").waitFor();
+    const b = state.budgets.find((x) => x.display_id === 7);
+    esperar(b.paid_at && b.payment_method === "Cartão de débito", "pagamento não foi salvo");
+    const download = page.waitForEvent("download", { timeout: 20000 });
+    await folha.getByRole("button", { name: "Gerar recibo" }).click();
+    esperar(/\.pdf$/i.test((await download).suggestedFilename()), "recibo não saiu em PDF");
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    esperar(await page.getByText("Pago", { exact: true }).first().isVisible(), "a lista não mostra o selo Pago");
+  });
+
+  await caso("orçamentos: modal fica acima da barra de baixo", async (page) => {
+    await page.goto(`${BASE}/app/budgets`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /José Antunes/ }).first().click();
+    const ok = await page.evaluate(() => {
+      const nav = document.querySelector("nav[aria-label=Atalhos]");
+      const r = nav.getBoundingClientRect();
+      const topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !nav.contains(topo);
+    });
+    esperar(ok, "a barra de baixo aparece por cima do modal");
+  });
 } finally {
   await browser.close();
 }

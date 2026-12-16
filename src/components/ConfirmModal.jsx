@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { TriangleAlert, CircleHelp } from "lucide-react";
 import Button from "./Button";
 
@@ -36,7 +37,7 @@ export default function ConfirmModal({ open, message, onConfirm, onCancel, confi
 
   const Icon = danger ? TriangleAlert : CircleHelp;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-confirm flex items-end justify-center bg-ink/50 animate-fade-in md:items-center md:p-4" onClick={onCancel}>
       <div
         role="alertdialog"
@@ -64,6 +65,7 @@ export default function ConfirmModal({ open, message, onConfirm, onCancel, confi
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
