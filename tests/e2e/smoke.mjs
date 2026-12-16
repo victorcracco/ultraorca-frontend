@@ -227,6 +227,22 @@ try {
     await page.getByText("Lâmpada LED 9W").waitFor({ state: "detached" });
     esperar(state.products.length === antes, "o item não foi excluído");
   });
+
+  await caso("dados da empresa: CNPJ errado avisa, salvar grava perfil e aparelho", async (page, state) => {
+    await page.goto(`${BASE}/app/my-data`, { waitUntil: "networkidle" });
+    await page.getByLabel("Nome da empresa").fill("Silva Elétrica e Hidráulica");
+    await page.getByLabel(/CNPJ/).fill("11111111111111");
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await page.getByText(/Confira o CNPJ/).waitFor();
+    esperar(state.profile.company_name !== "Silva Elétrica e Hidráulica", "salvou mesmo com CNPJ errado");
+    await page.getByLabel(/CNPJ/).fill("");
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await page.getByText(/Dados salvos/).first().waitFor();
+    esperar(state.profile.company_name === "Silva Elétrica e Hidráulica", "o perfil não foi atualizado");
+    const local = await page.evaluate(() => [localStorage.getItem("orcasimples_dados_granulares"), localStorage.getItem("orcasimples_dados")]);
+    esperar(local.every((v) => v && v.includes("Hidráulica")), "as chaves do aparelho não foram gravadas");
+    esperar(await page.getByText("Silva Elétrica e Hidráulica", { exact: true }).count() >= 1, "a prévia não acompanha o nome");
+  });
 } finally {
   await browser.close();
 }

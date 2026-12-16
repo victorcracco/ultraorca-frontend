@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react";
+import { ImagePlus, LoaderCircle, Check } from "lucide-react";
 import { supabase } from "../services/supabase";
-import { Link } from "react-router-dom";
 import { useToast } from "../components/Toast";
+import Header from "../components/Header";
+import Button from "../components/Button";
+import Input from "../components/Input";
 
 export default function MyData() {
   const toast = useToast();
@@ -99,7 +102,7 @@ export default function MyData() {
           // Foca no número após carregar
           document.getElementById("numberInput").focus();
         } else {
-          toast.warning("CEP não encontrado.");
+          toast.warning("Não achamos esse CEP. Preencha o endereço à mão.");
         }
       } catch (error) {
         console.error("Erro ao buscar CEP:", error);
@@ -176,7 +179,7 @@ export default function MyData() {
       setPreviewUrl(publicUrl);
     } catch (error) {
       console.error('Erro ao fazer upload da logo:', error);
-      toast.error('Erro ao enviar a imagem. Tente novamente.');
+      toast.error("Não deu para enviar a imagem. Tente de novo com um arquivo PNG ou JPG.");
       // Mantém o preview local em caso de erro
     }
   };
@@ -192,11 +195,11 @@ export default function MyData() {
   // --- SALVAR ---
   const handleSave = async () => {
     if (!formData.company_name.trim()) {
-      toast.error("O nome da empresa é obrigatório.");
+      toast.error("Preencha o nome da empresa: ele aparece no topo de todo orçamento.");
       return;
     }
     if (formData.cnpj && !validateCNPJ(formData.cnpj)) {
-      toast.error("CNPJ inválido. Verifique os dígitos e tente novamente.");
+      toast.error("Confira o CNPJ: os números não batem. Se não tiver, deixe em branco.");
       return;
     }
 
@@ -244,130 +247,153 @@ export default function MyData() {
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
-      toast.success("Dados salvos com sucesso!");
+      toast.success("Dados salvos. Os próximos orçamentos já saem com eles.");
 
     } catch (error) {
       console.error("Erro ao salvar:", error);
-      toast.error("Erro ao salvar dados. Tente novamente.");
+      toast.error("Não deu para salvar. Confira a internet e tente de novo.");
     } finally {
       setLoading(false);
     }
   };
 
+  const enderecoPrevia = [
+    [formData.street, formData.number].filter(Boolean).join(", "),
+    formData.neighborhood,
+    [formData.city, formData.state].filter(Boolean).join("/"),
+  ]
+    .filter(Boolean)
+    .join(" - ");
+
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <div className="flex items-center gap-4 mb-8">
-        <Link to="/app" className="text-gray-500 hover:text-gray-700">&larr; Voltar</Link>
-        <h1 className="text-3xl font-bold text-gray-800">Dados da Empresa</h1>
-      </div>
+    <div className="space-y-6">
+      <Header title="Dados da empresa" description="Aparecem no topo de todo orçamento, no PDF e no link." />
 
-      <div className="grid md:grid-cols-3 gap-8">
-
-        {/* LOGO */}
-        <div className="md:col-span-1">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 text-center">
-            <h3 className="font-bold text-gray-700 mb-4">Sua Logo</h3>
-
-            <div className="w-40 h-40 mx-auto bg-gray-50 rounded-full flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden mb-4 relative group">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        {/* Logo e prévia (no celular, depois dos campos) */}
+        <div className="order-2 space-y-4 lg:sticky lg:top-6 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <section aria-labelledby="titulo-logo" className="panel p-5">
+            <h2 id="titulo-logo" className="text-title text-ink">Sua logo</h2>
+            <div className="mt-4 grid h-36 w-full place-items-center lg:aspect-[4/3] lg:h-auto overflow-hidden rounded-control border-[1.5px] border-dashed border-line-strong bg-canvas">
               {previewUrl ? (
-                <img src={previewUrl} alt="Logo Preview" className="w-full h-full object-contain" />
+                <img src={previewUrl} alt="Logo da empresa" className="h-full w-full object-contain p-3" />
               ) : (
-                <span className="text-4xl text-gray-300">📷</span>
+                <ImagePlus size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-soft" />
               )}
-              <label htmlFor="logo-upload" className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center text-white text-sm font-bold opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
-                Alterar
-              </label>
             </div>
-
-            <input id="logo-upload" type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
-            <label htmlFor="logo-upload" className="text-sm text-blue-600 font-bold cursor-pointer hover:underline">
+            <input id="logo-upload" type="file" accept="image/*" onChange={handleLogoUpload} className="peer sr-only" />
+            <label
+              htmlFor="logo-upload"
+              className="mt-3 flex min-h-control cursor-pointer items-center justify-center gap-2 rounded-control border-[1.5px] border-ink bg-surface px-4 text-label text-ink transition-colors duration-fast hover:bg-ink/5 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+            >
+              <ImagePlus size={20} strokeWidth={2} aria-hidden="true" />
               {previewUrl ? "Trocar imagem" : "Carregar imagem"}
             </label>
-          </div>
+            <p className="mt-2 text-caption text-ink-soft">PNG ou JPG. Fundo transparente fica melhor.</p>
+          </section>
+
+          <section aria-label="Prévia do topo do orçamento" className="slip bg-surface px-4 py-4">
+            <p className="mb-3 text-caption text-ink-soft">Assim aparece no orçamento</p>
+            <div className="flex items-start gap-3">
+              {previewUrl && <img src={previewUrl} alt="" className="h-11 w-11 shrink-0 rounded-field object-contain" />}
+              <div className="min-w-0">
+                <p className="break-words text-body font-bold text-ink">{formData.company_name || "Nome da sua empresa"}</p>
+                {formData.cnpj && <p className="num text-caption text-ink-soft">CNPJ {formData.cnpj}</p>}
+                {formData.phone && <p className="num text-caption text-ink-soft">{formData.phone}</p>}
+                {enderecoPrevia && <p className="text-caption text-ink-soft">{enderecoPrevia}</p>}
+              </div>
+            </div>
+          </section>
         </div>
 
-        {/* FORMULÁRIO */}
-        <div className="md:col-span-2 space-y-6">
-
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-            <h3 className="font-bold text-gray-800 mb-4 border-b pb-2">Informações Básicas</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nome da Empresa</label>
-                <input name="company_name" value={formData.company_name} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg outline-none focus:border-blue-500" placeholder="Ex: Soluções Elétricas LTDA" />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">CNPJ <span className="text-gray-400 text-xs font-normal">(Opcional)</span></label>
-                  <input name="cnpj" value={formData.cnpj} onChange={handleChange} maxLength={18} className="w-full p-3 border border-gray-300 rounded-lg outline-none focus:border-blue-500" placeholder="00.000.000/0000-00" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">WhatsApp / Telefone</label>
-                  <input name="phone" value={formData.phone} onChange={handleChange} maxLength={15} className="w-full p-3 border border-gray-300 rounded-lg outline-none focus:border-blue-500" placeholder="(00) 00000-0000" />
-                </div>
-              </div>
+        {/* Formulário */}
+        <form
+          id="form-dados"
+          className="order-1 space-y-6 lg:order-none lg:col-start-2 lg:row-start-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSave();
+          }}
+        >
+          <section aria-labelledby="titulo-empresa" className="panel space-y-4 p-5">
+            <h2 id="titulo-empresa" className="text-title text-ink">Empresa</h2>
+            <Input
+              label="Nome da empresa"
+              name="company_name"
+              autoComplete="organization"
+              value={formData.company_name}
+              onChange={handleChange}
+              placeholder="Ex: Soluções Elétricas"
+              hint="Pode ser o seu nome, se você trabalha por conta."
+            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="CNPJ"
+                optional
+                name="cnpj"
+                inputMode="numeric"
+                inputClassName="num"
+                maxLength={18}
+                value={formData.cnpj}
+                onChange={handleChange}
+                placeholder="00.000.000/0000-00"
+              />
+              <Input
+                label="WhatsApp ou telefone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                inputClassName="num"
+                maxLength={15}
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="(00) 00000-0000"
+              />
             </div>
-          </div>
+          </section>
 
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-            <h3 className="font-bold text-gray-800 mb-4 border-b pb-2">Endereço Completo</h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">CEP</label>
-                <div className="relative">
-                  <input name="cep" value={formData.cep} onChange={handleChange} onBlur={handleCepBlur} maxLength={9} className="w-full p-3 border border-gray-300 rounded-lg outline-none focus:border-blue-500" placeholder="00000-000" />
-                  {cepLoading && <div className="absolute right-3 top-3.5 animate-spin h-4 w-4 border-2 border-blue-500 border-t-transparent rounded-full"></div>}
-                </div>
-              </div>
-              <div className="md:col-span-2 flex gap-4">
-                <div className="flex-grow">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Cidade</label>
-                  <input name="city" value={formData.city} onChange={handleChange} className="w-full p-3 bg-gray-50 border border-gray-300 rounded-lg" />
-                </div>
-                <div className="w-20">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">UF</label>
-                  <input name="state" value={formData.state} onChange={handleChange} className="w-full p-3 bg-gray-50 border border-gray-300 rounded-lg text-center" />
-                </div>
-              </div>
+          <section aria-labelledby="titulo-endereco" className="panel space-y-4 p-5">
+            <h2 id="titulo-endereco" className="text-title text-ink">Endereço</h2>
+            <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-4 sm:grid-cols-[11rem_minmax(0,1fr)_5.5rem]">
+              <Input
+                label="CEP"
+                name="cep"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                inputClassName="num"
+                maxLength={9}
+                value={formData.cep}
+                onChange={handleChange}
+                onBlur={handleCepBlur}
+                placeholder="00000-000"
+                hint={cepLoading ? "Buscando o endereço…" : "Preenche o resto sozinho."}
+                suffix={cepLoading ? <LoaderCircle size={20} className="animate-spin" aria-hidden="true" /> : null}
+                className="col-span-2 sm:col-span-1"
+              />
+              <Input label="Cidade" name="city" autoComplete="address-level2" value={formData.city} onChange={handleChange} />
+              <Input label="UF" name="state" autoComplete="address-level1" maxLength={2} value={formData.state} onChange={handleChange} inputClassName="uppercase" />
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-              <div className="md:col-span-3">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Rua</label>
-                <input name="street" value={formData.street} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg outline-none focus:border-blue-500" placeholder="Nome da rua" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nº</label>
-                <input id="numberInput" name="number" value={formData.number} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg outline-none focus:border-blue-500" placeholder="123" />
-              </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-4">
+              <Input label="Rua" name="street" autoComplete="address-line1" value={formData.street} onChange={handleChange} placeholder="Nome da rua" />
+              <Input id="numberInput" label="Número" name="number" inputMode="numeric" inputClassName="num" value={formData.number} onChange={handleChange} placeholder="123" />
             </div>
+            <Input label="Bairro" name="neighborhood" value={formData.neighborhood} onChange={handleChange} />
+          </section>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Bairro</label>
-              <input name="neighborhood" value={formData.neighborhood} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg outline-none focus:border-blue-500" placeholder="Bairro" />
-            </div>
+        </form>
 
-          </div>
-
-          <button
-            onClick={handleSave}
-            disabled={loading}
-            className={`w-full text-white text-lg font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 flex justify-center items-center gap-2 ${saveSuccess ? "bg-green-600 hover:bg-green-700" : "bg-blue-600 hover:bg-blue-700 hover:shadow-xl"}`}
-          >
-            {loading ? (
-              <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></div>
-            ) : saveSuccess ? (
-              <>
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                Dados Salvos!
-              </>
-            ) : "Salvar Alterações"}
-          </button>
-
-        </div>
+        <Button
+          type="submit"
+          form="form-dados"
+          size="lg"
+          block
+          loading={loading}
+          icon={saveSuccess ? Check : undefined}
+          className="order-3 lg:order-none lg:col-start-2 lg:row-start-2"
+        >
+          {loading ? "Salvando…" : saveSuccess ? "Dados salvos" : "Salvar alterações"}
+        </Button>
       </div>
     </div>
   );
