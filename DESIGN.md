@@ -1,147 +1,266 @@
 ---
-name: UltraOrça (estado atual, antes do redesign)
-description: Registro do sistema visual que existe hoje, para servir de evidência e anti-referência no redesign.
+name: UltraOrça
+description: Orçamento que parece comprovante. Feito para o prestador de serviço que trabalha pelo celular.
 colors:
-  blue-action: "#2563eb"
-  blue-action-hover: "#1d4ed8"
-  navy-theme: "#1e3a8a"
-  indigo-gradient-end: "#4f46e5"
-  green-whatsapp: "#16a34a"
-  purple-link: "#9333ea"
-  red-danger: "#dc2626"
-  gray-ink: "#1f2937"
-  gray-muted: "#6b7280"
-  gray-faint: "#9ca3af"
-  gray-line: "#e5e7eb"
-  gray-page: "#f9fafb"
-  white: "#ffffff"
+  papel: "#ffffff"
+  balcao: "#e8ecea"
+  balcao-fundo: "#dde3e0"
+  tinta: "#0f1b17"
+  tinta-suave: "#46524d"
+  fio: "#c4cdc9"
+  fio-forte: "#738079"
+  verde-nota: "#0a6b47"
+  verde-nota-forte: "#08573a"
+  verde-nota-claro: "#e1efe8"
+  ambar-espera: "#a15c00"
+  ambar-texto: "#8a4f00"
+  ambar-claro: "#f6ead6"
+  vermelho-estorno: "#b3261e"
+  vermelho-forte: "#911d17"
+  vermelho-claro: "#f8e3e1"
 typography:
+  display:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 800
+    lineHeight: 1.15
+  heading:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 800
+    lineHeight: 1.2
+  title:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.3
   body:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: 1.5
-  title:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "1.5rem"
+  label:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 600
+    lineHeight: 1.35
+  caption:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.4
+  amount:
+    fontFamily: "Atkinson Hyperlegible Mono Variable, ui-monospace, monospace"
+    fontSize: "1.75rem"
     fontWeight: 700
-    lineHeight: 1.25
-  label-caps:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.625rem"
+    lineHeight: 1.1
+    fontFeature: "tnum"
+  amount-lg:
+    fontFamily: "Atkinson Hyperlegible Mono Variable, ui-monospace, monospace"
+    fontSize: "2.125rem"
     fontWeight: 700
-    letterSpacing: "0.05em"
+    lineHeight: 1.05
+    fontFeature: "tnum"
 rounded:
-  lg: "8px"
-  xl: "12px"
-  2xl: "16px"
-  full: "9999px"
+  slip: "4px"
+  field: "10px"
+  control: "12px"
+  sheet: "18px"
 spacing:
-  card-padding: "24px"
-  page-padding-mobile: "16px"
+  base: "4px"
+  field-gap: "14px"
+  section-gap: "24px"
+  page-x-mobile: "16px"
 components:
   button-primary:
-    backgroundColor: "{colors.blue-action}"
-    textColor: "{colors.white}"
-    rounded: "{rounded.xl}"
-    padding: "12px 24px"
-  button-primary-hover:
-    backgroundColor: "{colors.blue-action-hover}"
-  button-whatsapp:
-    backgroundColor: "{colors.green-whatsapp}"
-    textColor: "{colors.white}"
-    rounded: "{rounded.xl}"
-  card:
-    backgroundColor: "{colors.white}"
-    rounded: "{rounded.2xl}"
-    padding: "{spacing.card-padding}"
+    backgroundColor: "{colors.verde-nota}"
+    textColor: "{colors.papel}"
+    rounded: "{rounded.control}"
+    height: "52px"
+    padding: "0 20px"
+  button-primary-pressed:
+    backgroundColor: "{colors.verde-nota-forte}"
+  button-secondary:
+    backgroundColor: "{colors.papel}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.control}"
+    height: "52px"
+  button-danger:
+    backgroundColor: "{colors.vermelho-estorno}"
+    textColor: "{colors.papel}"
+    rounded: "{rounded.control}"
+    height: "52px"
+  field:
+    backgroundColor: "{colors.papel}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.field}"
+    height: "52px"
+    padding: "0 14px"
+  slip:
+    backgroundColor: "{colors.papel}"
+    rounded: "{rounded.slip}"
+  status-band-waiting:
+    backgroundColor: "{colors.ambar-espera}"
+    textColor: "{colors.papel}"
+  status-band-done:
+    backgroundColor: "{colors.verde-nota}"
+    textColor: "{colors.papel}"
+  app-bar:
+    backgroundColor: "{colors.tinta}"
+    textColor: "{colors.papel}"
+    height: "60px"
 ---
 
-<!-- Registro do estado ANTES do redesign (gerado a partir do código em 15/12/2026). Não é para seguir: é evidência e anti-referência. Quando a direção nova for escolhida, este arquivo vai para docs/redesign/DESIGN-antes.md e é substituído. -->
-
-# Design System: UltraOrça (antes)
+# Design System: UltraOrça
 
 ## Overview
 
-**Creative North Star: nenhum.** Hoje não existe uma ideia visual que guie o app. O visual é o padrão do Tailwind sem tema (`theme.extend` vazio): azul `blue-600`, escala `gray`, cartões brancos com sombra e um gradiente azul-índigo para chamar atenção. Cada tela decidiu sozinha raio, sombra e tamanho de texto. O resultado parece montado a partir de modelos prontos e não comunica nada do ofício do público.
+**Creative North Star: "O Comprovante"**
 
-A auditoria (`docs/redesign/AUDITORIA.md`, seção 5) mede o problema:
-- 143 classes de cor distintas, em 13 famílias;
-- 12 tamanhos de texto sem escala;
-- 8 variações de raio e 6 de sombra;
-- 13 gradientes;
-- 32 rótulos em caixa alta;
-- emoji como ícone em 20 arquivos.
+Todo brasileiro confia num comprovante de Pix: a faixa de status no topo, o valor grande, as linhas rótulo/valor e a serrilha de papel dizem "isso é dinheiro de verdade". O UltraOrça usa essa gramática para o orçamento:
+- os itens ficam numa folha serrilhada;
+- o total é o número que manda;
+- o status mora sempre na mesma faixa colorida no topo.
+
+Funciona para o prestador no sol, na obra, e para o cliente dele, que abre o link no sofá e precisa confiar no documento.
+
+O app é uma ferramenta, não um cartaz. O mundo do comprovante entra só em quatro coisas: a letra, a paleta, a densidade e a folha serrilhada. Navegação, botões e campos são os de sempre, grandes e com nome escrito.
+
+**Rejeitado** (registro do antes em `docs/redesign/DESIGN-antes.md`):
+- app SaaS azul com sidebar de emoji, cartões brancos idênticos e gradiente;
+- creme com serifa, preto com verde ácido;
+- caixa alta espaçada acima de títulos;
+- "→" nos botões.
 
 **Key Characteristics:**
-- Nenhuma fonte carregada. Cai na fonte do sistema, e o tour pede uma "Inter" que nunca chega.
-- O azul é ação, marca, link, destaque e fundo ao mesmo tempo, sem hierarquia.
-- Cada ação tem uma cor de botão diferente (azul, roxo, verde, cinza), todas com o mesmo peso.
-- Cartões brancos idênticos, com ícone em círculo colorido.
-- Emoji fazendo papel de ícone de navegação e de status.
+- Fundo Balcão cinza-esverdeado; folhas Papel brancas **sem sombra**.
+- Uma cor por estado: verde é ação e "deu certo", âmbar é espera, vermelho é estorno e erro.
+- Números em fonte de recibo (mono tabular); texto em fonte desenhada para leitura difícil.
+- Ação principal sempre embaixo, no alcance do polegar, com o total visível.
+- Opções avançadas recolhidas, a um toque.
 
 ## Colors
 
-Uma paleta de template: azul de ação com uma família de cor nova para cada botão.
+Paleta contida: tinta e papel sobre o balcão; as cores fortes aparecem só para dizer estado ou pedir ação.
 
 ### Primary
-- **Azul de ação** (#2563eb): botões principais, links, título do tour, seleção ativa, bolinhas do menu. Usado também como cor de marca, sem diferença.
-- **Azul-marinho** (#1e3a8a): `theme-color` do PWA e início dos gradientes.
+- **Verde-nota** (#0a6b47): ação principal ("Enviar no WhatsApp", "Aceitar orçamento", "Registrar pagamento"), aceito e pago. Pressionado: #08573a. Fundo claro de estado: #e1efe8.
 
 ### Secondary
-- **Verde WhatsApp** (#16a34a): enviar no WhatsApp, aceitar orçamento, status aceito e pago.
-- **Roxo** (#9333ea): só no "Gerar Link do Orçamento". Não aparece em nenhum outro lugar com esse sentido.
-- **Vermelho** (#dc2626): excluir, recusado, erros.
+- **Âmbar-espera** (#a15c00): faixa "Aguardando resposta" e pendências. Sobre tinta clara (#f6ead6), o texto âmbar é #8a4f00.
+- **Vermelho-estorno** (#b3261e): recusado, erro, excluir. Pressionado #911d17; fundo claro #f8e3e1.
 
 ### Neutral
-- **Cinza tinta** (#1f2937), **cinza médio** (#6b7280), **cinza claro** (#9ca3af, que **reprova** o contraste AA em texto), **linha** (#e5e7eb), **fundo** (#f9fafb).
+- **Tinta** (#0f1b17): texto principal, ícones, barra do app, botão secundário.
+- **Tinta suave** (#46524d): texto secundário (8,2:1 no papel; 6,8:1 no balcão).
+- **Papel** (#ffffff): folhas, campos, documento.
+- **Balcão** (#e8ecea): fundo do app. **Balcão fundo** (#dde3e0): faixas neutras e áreas afundadas.
+- **Fio** (#c4cdc9): tracejados e divisórias, só decorativos. **Fio forte** (#738079): borda de campo (4,1:1 no papel).
+
+**The Um Estado, Uma Cor Rule.** Verde, âmbar e vermelho só aparecem quando dizem algo (ação, espera, estorno). Nunca como enfeite, nunca em ícone de menu.
+
+**The Três Valores Rule.** Dentro de um documento (comprovante, link do cliente), só tinta, papel e a cor do status daquele documento.
 
 ## Typography
 
-**Fonte:** a do sistema (Segoe UI no Windows, Roboto no Android, SF no iPhone). Não há escala; os tamanhos vão de 10 px a `8xl` conforme a tela.
+**Fonte de texto:** Atkinson Hyperlegible Next (variável, 200–800, só latin, auto-hospedada via `@fontsource-variable/atkinson-hyperlegible-next`). O Braille Institute a desenhou para quem enxerga com dificuldade: I, l, 1, 0 e O não se confundem.
+
+**Fonte de números:** Atkinson Hyperlegible Mono (`@fontsource-variable/atkinson-hyperlegible-mono`), só para valores, Nº, datas, horas e telefones (classe `.num`).
 
 ### Hierarchy
-- **Título** (700, 24 a 30 px): cabeçalho de página e cartões.
-- **Corpo** (400, 14 px): a maior parte do app. **Abaixo dos 16 px** recomendados no celular.
-- **Rótulo em caixa alta** (700, 10 px, espaçado): rótulos dos campos de item no NewBudget e cabeçalhos de tabela. Ilegível no sol.
+Escala fixa, sem tamanho fluido:
+
+| Papel | Peso | Tamanho | Uso |
+|---|---|---|---|
+| Display | 800 | 30 px | título de página no desktop e telas de boas-vindas |
+| Heading | 800 | 24 px | título de página no celular, títulos de modal |
+| Title | 700 | 20 px | títulos de seção e de folha |
+| Body | 400 | 17 px | todo texto corrido, campos e botões |
+| Label | 600 | 15 px | rótulos de campo, em frase normal, nunca caixa alta |
+| Caption | 400 | 14 px | dicas e metadados; o menor tamanho permitido |
+| Amount | mono 700 | 28 px | total na barra do polegar |
+| Amount-lg | mono 700 | 34 px | total do documento |
+
+**The Peso Antes de Tamanho Rule.** Para destacar, suba o peso ou inverta (texto claro em faixa escura) antes de criar um tamanho novo. Nenhum texto abaixo de 14 px.
 
 ## Layout
 
-- **Desktop:** sidebar fixa (256 px) com 9 itens de emoji + conteúdo em `max-w-7xl`.
-- **Celular:** cabeçalho sticky + MobileNav fixa no rodapé (5 itens com um "+" em gradiente no centro).
-- Espaçamento sem ritmo: `p-4`, `p-5`, `p-6` e `p-8` convivem em cartões do mesmo tipo.
-- No NewBudget, o total e as ações ficam no fim da página no celular.
+- **Base 4 px** (escala padrão do Tailwind). Entre campos, 14 px; entre seções, 24 px; margem lateral no celular, 16 px.
+- **Celular** (padrão):
+  - barra do app Tinta de 60 px no topo;
+  - coluna única;
+  - MobileNav de 64 px embaixo (z-nav);
+  - telas de tarefa (Novo orçamento) trocam a MobileNav pela barra do polegar.
+- **Desktop** (≥ 768 px): trilho lateral Tinta de 256 px com rótulos escritos; conteúdo com largura máxima de 1120 px; formulários com largura máxima de 720 px.
+- **Camadas nomeadas** (`z-*`): sticky 20, header 30, nav 40, fab 45, drawer 50, modal 60, confirm 70, toast 80.
 
 ## Elevation & Depth
 
-Sombra como enfeite, não como profundidade: `shadow-sm` (29), `shadow-lg` (22), `shadow` (10), `shadow-xl` (9), `shadow-2xl` (6). Os mesmos cartões ganham sombras diferentes de uma tela para outra.
+Plano por padrão. A profundidade vem da cor (folha Papel sobre Balcão), não de sombra.
 
-**z-index** sem escala nomeada:
-- 10 a 50 para nav, drawer e suporte;
-- `z-[60]` para os modais;
-- `z-[9998]` para o ConfirmModal;
-- `z-[9999]` para o Toast.
+**Shadow Vocabulary:**
+- `shadow-overlay` (`0 24px 48px -12px rgb(15 27 23 / .35)`): modais, folhas de baixo e o popover do tour.
+- `shadow-raise` (`0 10px 28px -10px rgb(15 27 23 / .32)`): menus suspensos e toasts.
+
+**The Sombra É Camada Rule.** Sombra só em algo que flutua sobre a página (modal, menu, aviso). Cartão, folha e botão não têm sombra.
 
 ## Shapes
 
-Raios misturados: `rounded-lg` (86), `rounded-xl` (86), `rounded-full` (83), `rounded-2xl` (43), `rounded-3xl` (5). Não há regra de qual raio vale para qual tamanho de elemento.
+Hierarquia de raio, do mais "papel" ao mais "objeto":
+
+| Elemento | Raio |
+|---|---|
+| Folha de comprovante (`rounded-slip`, com serrilha `.slip`) | 4 px |
+| Campos (`rounded-field`) | 10 px |
+| Botões (`rounded-control`) | 12 px |
+| Modais e folhas de baixo (`rounded-sheet`) | 18 px |
+| Pílulas de status | `rounded-full` |
+
+Bordas: 1,5 px em campos e botões de contorno; fio tracejado de 1 px entre linhas de comprovante (`.rule-dashed`).
 
 ## Components
 
-- **Botões:** cada tela define o próprio (`Button.jsx` está vazio). Variam cor, raio (`lg`, `xl`, `2xl`), altura e peso. Alguns terminam em "→".
-- **Campos:** `Input.jsx` está vazio. Cada formulário usa classes próprias, com borda cinza e foco azul. Muitos sem `label` real (15 falhas de `label` no axe).
-- **Cartões:** brancos, `rounded-2xl`, `shadow-sm` ou `shadow-lg`, com ícone em círculo colorido ou emoji.
-- **Navegação:** sidebar com emoji (desktop), MobileNav com ícones e um "+" em gradiente (celular). Os links da MobileNav não têm nome acessível.
-- **Toast:** canto superior, com ✓ ✕ ⚠ ℹ como ícone.
-- **Selo "💰 Pago":** emoji + texto verde na lista de orçamentos.
+Os estados dos controles seguem o mesmo padrão em todo o app:
+- **hover** só em aparelhos com mouse;
+- **active**: o botão encolhe para 0,98 e escurece;
+- **focus-visible**: contorno de 3 px em Tinta (em Papel quando o fundo é escuro);
+- **disabled**: opacidade 0,45;
+- **carregando**: indicador no lugar do ícone, largura mantida, `aria-busy`.
+
+- **Botões** (`Button.jsx`): diretos, grandes, sempre com texto.
+  - Primário Verde-nota, 52 px (56 px na ação principal da tela).
+  - Secundário com contorno Tinta de 1,5 px.
+  - Perigo Vermelho-estorno.
+  - Texto sublinhado para ações menores.
+  - Ícone lucide à esquerda, nunca "→".
+- **Campos** (`Input.jsx`): rótulo real acima (15 px, 600), campo branco de 52 px, borda Fio forte, foco com contorno Tinta. Dica embaixo em 14 px. O erro aparece em vermelho com ícone e texto que diz como resolver.
+- **Folha de comprovante** (`.slip`): Papel com serrilha em cima e embaixo. As linhas são separadas por tracejado; a descrição fica à esquerda e o valor mono à direita.
+- **Faixa de status:** chapada na cor do estado, texto Papel 16 px 700 com ícone, sempre logo abaixo do cabeçalho do documento.
+- **Barra do app:** Tinta, 60 px, título branco e Nº mono em verde-acinzentado claro.
+- **Navegação:**
+  - trilho Tinta no desktop, item ativo em Papel com texto Tinta;
+  - MobileNav Papel com 5 destinos rotulados, o do meio (Novo orçamento) em Verde-nota.
+- **Toast:** folha Papel com faixa de cor do estado à esquerda (ícone), `shadow-raise`, topo da tela.
+- **Modal / folha de baixo** (`Sheet.jsx`; confirmação em `ConfirmModal.jsx`): `rounded-sheet` no topo, `shadow-overlay`, z-modal (confirmação z-confirm); no celular sobe de baixo. Esc fecha, o foco entra e volta.
+- **Bloco** (`.panel`): Papel sobre o Balcão, fio de 1 px, `rounded-sheet`, sem sombra.
+- **Selo de status** (`StatusBadge.jsx`, mapa em `status.js`): pílula com ícone + palavra. Aguardando âmbar, Em negociação neutro, Aceito verde claro, Pago verde chapado, Recusado vermelho, Vencido neutro apagado.
+- **Cabeçalho de página** (`Header.jsx`): título 24/30 px 800, descrição curta, ações à direita, link de voltar opcional.
+- **Estado vazio** (`EmptyState.jsx`): ícone em quadro Balcão, título, uma frase do que vai aparecer ali e a ação seguinte.
+- **Dinheiro e datas** (`utils/format.js`): `money()` e `shortDate()`; valor sempre com a classe `.num`.
 
 ## Do's and Don'ts
 
+### Do:
+- **Do** usar Verde-nota só para a ação principal da tela e para "aceito/pago".
+- **Do** pôr valores, Nº, datas e telefones em `.num` (mono tabular).
+- **Do** manter total + ação principal presos embaixo no celular.
+- **Do** escrever os rótulos dos campos em frase normal, 15 px, acima do campo.
+- **Do** usar ícones lucide de traço 2 px, importados um a um, sempre com texto ao lado, ou `aria-label` quando o botão é só ícone.
+
 ### Don't:
-- **Don't** criar uma cor nova para cada ação (azul, roxo, verde e cinza com o mesmo peso).
-- **Don't** usar emoji como ícone (menu, cartões, toasts, selo Pago).
-- **Don't** usar gradiente azul-índigo decorativo, blobs com blur, texto em degradê ou textura externa.
-- **Don't** usar etiqueta em caixa alta espaçada acima de títulos, nem rótulo de campo com 10 px.
-- **Don't** pôr "→" no fim dos botões.
-- **Don't** usar `#9ca3af` em texto (reprova o contraste).
-- **Don't** usar sombra e raio diferentes para o mesmo tipo de cartão.
+- **Don't** usar emoji como ícone, gradiente, texto em degradê, blobs ou textura.
+- **Don't** pôr etiqueta em caixa alta espaçada acima de título, nem "→" no fim de botão.
+- **Don't** dar sombra a cartões e folhas; sombra é só para o que flutua.
+- **Don't** criar tamanho de texto fora da escala, nem abaixo de 14 px.
+- **Don't** usar cinza claro (#9ca3af) em texto: reprova o contraste.
+- **Don't** colocar o selo do UltraOrça em destaque no link do cliente; a marca ali é a do prestador.

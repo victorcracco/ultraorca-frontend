@@ -1,17 +1,54 @@
-import React, { useState, useEffect } from "react";
-import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import React, { Suspense, useState, useEffect, useRef } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X, LogOut, Shield, LifeBuoy, LoaderCircle } from "lucide-react";
 import { supabase } from "../services/supabase";
 import NotificationBell from "./NotificationBell";
+import BrandMark from "./icons/BrandMark";
+import { IconButton } from "./Button";
+import { NAV_GRUPOS, linkSuporte } from "./navigation";
+import { cx } from "../utils/cx";
+
+function Marca({ className }) {
+  return (
+    <span className={cx("flex items-center gap-2.5", className)}>
+      <BrandMark size={26} paper="rgb(var(--c-surface))" ink="rgb(var(--c-ink))" />
+      <span className="text-title font-extrabold tracking-tight text-surface">UltraOrça</span>
+    </span>
+  );
+}
+
+const itemClass = ({ isActive }) =>
+  cx(
+    "flex min-h-touch items-center gap-3 rounded-field px-3 text-body font-semibold transition-colors duration-fast ease-out",
+    isActive ? "bg-surface text-ink" : "text-surface/85 hover:bg-surface/10 hover:text-surface"
+  );
 
 export default function Layout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const drawerRef = useRef(null);
+  const menuButtonRef = useRef(null);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [location]);
+
+  // Menu do celular: Esc fecha e o foco vai para dentro dele
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    drawerRef.current?.querySelector("a, button")?.focus();
+    const onKey = (e) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const botao = menuButtonRef.current;
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      botao?.focus();
+    };
+  }, [isMobileMenuOpen]);
 
   // Verifica se é Admin consultando a coluna is_admin no banco
   useEffect(() => {
@@ -38,68 +75,58 @@ export default function Layout() {
     navigate('/');
   };
 
-  const navItems = [
-    { name: "Início", path: "/app", icon: "🏠", exact: true },
-    { name: "Novo Orçamento", path: "/app/new-budget", icon: "📝" },
-    { name: "Meus Orçamentos", path: "/app/budgets", icon: "📋" },
-    { name: "Meus Produtos", path: "/app/products", icon: "📦" },
-    { name: "Clientes", path: "/app/clients", icon: "👥" },
-    { name: "Meu Caixa", path: "/app/finance", icon: "💰" },
-    { name: "Dados da Empresa", path: "/app/my-data", icon: "🏢" },
-    { name: "Meu Plano", path: "/app/subscription", icon: "💎" },
-    { name: "Tutoriais", path: "/app/tutorials", icon: "📚" },
-  ];
-
-  const NavContent = () => (
+  const navContent = (comSino) => (
     <>
-      <div className="p-6 border-b border-gray-100 flex items-center gap-2">
-        <span className="text-2xl">🚀</span>
-        <span className="font-extrabold text-xl text-blue-900 tracking-tight">UltraOrça</span>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto py-6 px-3 space-y-1">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.exact}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${isActive
-                ? "bg-blue-50 text-blue-700"
-                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              }`
-            }
-          >
-            <span className="text-lg">{item.icon}</span>
-            {item.name}
-          </NavLink>
+      <nav aria-label="Menu principal" className="flex-1 overflow-y-auto px-3 py-4">
+        {NAV_GRUPOS.map((grupo) => (
+          <div key={grupo.titulo} className="mb-5">
+            <p className="mb-1.5 px-3 text-caption text-surface/70">{grupo.titulo}</p>
+            <ul className="space-y-0.5">
+              {grupo.itens.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.path}>
+                    <NavLink to={item.path} end={item.exact} className={itemClass}>
+                      <Icon size={22} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+                      {item.nome}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         ))}
 
-        {/* SÓ MOSTRA SE FOR ADMIN 👇 */}
         {isAdmin && (
-          <NavLink
-            to="/app/admin"
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors mt-6 ${isActive ? "bg-red-50 text-red-700" : "text-gray-400 hover:text-red-600 hover:bg-red-50"
-              }`
-            }
-          >
-            <span>⚙️</span>
+          <NavLink to="/app/admin" className={itemClass}>
+            <Shield size={22} strokeWidth={2} aria-hidden="true" className="shrink-0" />
             Admin
           </NavLink>
         )}
       </nav>
 
-      <div className="p-4 border-t border-gray-100 space-y-1">
-        <div className="flex items-center gap-2 px-4 py-2">
-          <NotificationBell dropUp={true} />
-          <span className="text-sm text-gray-500 font-medium">Notificações</span>
-        </div>
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-4 py-2 text-sm font-medium text-gray-500 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
+      <div className="space-y-0.5 border-t border-surface/15 px-3 py-3">
+        {comSino && (
+          <div className="flex min-h-touch items-center gap-1 pr-3">
+            <NotificationBell dropUp tone="dark" align="left" />
+            <span className="text-body font-semibold text-surface/85">Notificações</span>
+          </div>
+        )}
+        <a
+          href={linkSuporte()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-touch items-center gap-3 rounded-field px-3 text-body font-semibold text-surface/85 hover:bg-surface/10 hover:text-surface"
         >
-          <span>🚪</span>
+          <LifeBuoy size={22} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+          Falar com o suporte
+        </a>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex min-h-touch w-full items-center gap-3 rounded-field px-3 text-body font-semibold text-surface/85 hover:bg-surface/10 hover:text-surface"
+        >
+          <LogOut size={22} strokeWidth={2} aria-hidden="true" className="shrink-0" />
           Sair
         </button>
       </div>
@@ -107,61 +134,67 @@ export default function Layout() {
   );
 
   return (
-    <div className="min-h-screen flex bg-gray-50 font-sans text-gray-800">
-
-      {/* SIDEBAR DESKTOP */}
-      <aside className="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col fixed h-full z-20">
-        <NavContent />
-      </aside>
-
-      {/* MENU MOBILE (Drawer) */}
-      {isMobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 md:hidden backdrop-blur-sm transition-opacity"
-          onClick={() => setIsMobileMenuOpen(false)}
-        ></div>
-      )}
-
-      <aside className={`
-        fixed top-0 left-0 h-full w-64 bg-white z-50 transform transition-transform duration-300 ease-in-out md:hidden flex flex-col shadow-2xl
-        ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}
-      `}>
-        <button
-          onClick={() => setIsMobileMenuOpen(false)}
-          className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-        <NavContent />
-      </aside>
-
-      {/* CONTEÚDO PRINCIPAL */}
-      <main className="flex-1 md:ml-64 p-4 md:p-8 overflow-x-hidden w-full">
-        {/* HEADER MOBILE */}
-        <div className="md:hidden flex justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-200 sticky top-0 z-30">
-          <button
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-lg"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
-            </svg>
-          </button>
-
-          <span className="font-bold text-lg text-blue-900 truncate mx-2">UltraOrça</span>
-
-          <div className="flex items-center gap-1">
-            <NotificationBell />
-            <Link to="/app/new-budget" className="bg-blue-600 text-white w-8 h-8 flex items-center justify-center rounded-lg font-bold shadow-md active:scale-95 transition-transform">
-              +
-            </Link>
-          </div>
+    <div className="flex min-h-screen bg-canvas font-sans text-ink">
+      {/* TRILHO LATERAL (desktop) */}
+      <aside className="on-dark fixed z-header hidden h-full w-64 flex-col bg-ink md:flex">
+        <div className="flex h-[4.5rem] items-center px-6">
+          <Marca />
         </div>
+        {navContent(true)}
+      </aside>
 
-        <Outlet />
-      </main>
+      {/* MENU DO CELULAR (gaveta) */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-drawer bg-ink/50 animate-fade-in md:hidden" onClick={() => setIsMobileMenuOpen(false)} aria-hidden="true" />
+      )}
+      <aside
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        className={cx(
+          "on-dark fixed left-0 top-0 z-drawer flex h-full w-[min(20rem,86vw)] flex-col bg-ink transition-[transform,visibility] duration-slow ease-out md:hidden",
+          isMobileMenuOpen ? "translate-x-0" : "invisible -translate-x-full"
+        )}
+      >
+        <div className="flex h-[3.75rem] items-center justify-between pl-5 pr-2">
+          <Marca />
+          <IconButton icon={X} label="Fechar menu" tone="dark" onClick={() => setIsMobileMenuOpen(false)} />
+        </div>
+        {navContent(false)}
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col md:ml-64">
+        {/* BARRA DO APP (celular) */}
+        <header className="on-dark sticky top-0 z-header flex h-[3.75rem] items-center gap-1 bg-ink px-2 md:hidden">
+          <IconButton
+            ref={menuButtonRef}
+            icon={Menu}
+            label="Abrir menu"
+            tone="dark"
+            onClick={() => setIsMobileMenuOpen(true)}
+            aria-expanded={isMobileMenuOpen}
+          />
+          <Marca className="flex-1" />
+          <NotificationBell tone="dark" align="right" />
+        </header>
+
+        {/* CONTEÚDO */}
+        <main className="w-full flex-1 overflow-x-hidden px-4 pt-5 pb-nav md:px-10 md:pb-12 md:pt-9">
+          <div className="mx-auto w-full max-w-[70rem]">
+            {/* A moldura fica na tela enquanto a página seguinte carrega */}
+            <Suspense
+              fallback={
+                <div className="flex h-[50vh] items-center justify-center text-ink-soft" role="status" aria-label="Carregando">
+                  <LoaderCircle size={32} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

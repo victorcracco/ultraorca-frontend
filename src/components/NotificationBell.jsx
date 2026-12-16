@@ -1,9 +1,13 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { Bell, CircleCheck, CircleX } from "lucide-react";
 import { supabase } from "../services/supabase";
 import { getNotifications, markAsRead, markAllAsRead } from "../services/notificationService";
+import { cx } from "../utils/cx";
 
-export default function NotificationBell({ dropUp = false }) {
+// tone: "dark" quando o sino fica na barra escura do app.
+// align: de que lado o painel abre ("left" no trilho, "right" no topo do celular).
+export default function NotificationBell({ dropUp = false, tone = "light", align = "left" }) {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -50,8 +54,15 @@ export default function NotificationBell({ dropUp = false }) {
     const handleClickOutside = (e) => {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     };
+    const handleKey = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   const handleClick = async (notif) => {
@@ -71,65 +82,88 @@ export default function NotificationBell({ dropUp = false }) {
   };
 
   const getIcon = (type) => {
-    if (type === "budget_accepted") return "✅";
-    if (type === "budget_rejected") return "❌";
-    return "🔔";
+    if (type === "budget_accepted") return <CircleCheck size={22} strokeWidth={2.25} className="text-accent" aria-hidden="true" />;
+    if (type === "budget_rejected") return <CircleX size={22} strokeWidth={2.25} className="text-danger" aria-hidden="true" />;
+    return <Bell size={22} strokeWidth={2} className="text-ink-soft" aria-hidden="true" />;
   };
 
   const formatTime = (date) => {
     const diff = Math.floor((Date.now() - new Date(date)) / 1000);
     if (diff < 60) return "agora";
-    if (diff < 3600) return `${Math.floor(diff / 60)}min`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+    if (diff < 3600) return `${Math.floor(diff / 60)} min`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} h`;
     return new Date(date).toLocaleDateString("pt-BR");
   };
+
+  const rotulo = unread > 0 ? `Notificações, ${unread} não lida${unread > 1 ? "s" : ""}` : "Notificações";
 
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition"
+        aria-label={rotulo}
+        aria-expanded={open}
         title="Notificações"
+        className={cx(
+          "relative grid min-h-touch min-w-touch place-items-center rounded-field transition-colors duration-fast",
+          tone === "dark" ? "text-surface hover:bg-surface/10" : "text-ink hover:bg-ink/5"
+        )}
       >
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 00-5-5.917V4a1 1 0 10-2 0v1.083A6 6 0 006 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-        </svg>
+        <Bell size={22} strokeWidth={2} aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 h-4 w-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+          <span
+            className={cx(
+              "num absolute right-0 top-0 grid h-[1.375rem] min-w-[1.375rem] place-items-center rounded-full bg-danger px-1 text-caption font-bold leading-none text-surface",
+              tone === "dark" ? "ring-2 ring-ink" : "ring-2 ring-surface"
+            )}
+            aria-hidden="true"
+          >
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className={`absolute left-0 w-80 bg-white border border-gray-200 rounded-2xl shadow-xl z-50 overflow-hidden ${dropUp ? "bottom-full mb-2" : "top-10"}`}>
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-            <p className="font-bold text-gray-800 text-sm">Notificações</p>
+        <div
+          className={cx(
+            "absolute z-drawer w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-sheet border border-line bg-surface text-ink shadow-raise animate-scale-in",
+            dropUp ? "bottom-full mb-2 origin-bottom-left" : "top-full mt-2",
+            align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"
+          )}
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <p className="text-title">Notificações</p>
             {unread > 0 && (
-              <button onClick={handleMarkAll} className="text-xs text-blue-600 hover:underline font-medium">
+              <button type="button" onClick={handleMarkAll} className="min-h-touch rounded-field px-2 text-label text-ink underline underline-offset-4 hover:decoration-2">
                 Marcar todas como lidas
               </button>
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-gray-50">
+          <div className="max-h-80 overflow-y-auto">
             {notifications.length === 0 ? (
-              <div className="p-6 text-center text-gray-400 text-sm">Nenhuma notificação</div>
+              <div className="px-5 py-8 text-center">
+                <p className="text-body font-semibold">Nada novo por aqui</p>
+                <p className="mt-1 text-caption text-ink-soft">Quando um cliente aceitar ou recusar um orçamento, o aviso aparece aqui.</p>
+              </div>
             ) : (
               notifications.map((n) => (
                 <button
+                  type="button"
                   key={n.id}
                   onClick={() => handleClick(n)}
-                  className={`w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-gray-50 transition ${!n.read ? "bg-blue-50/50" : ""}`}
+                  className={cx(
+                    "flex w-full items-start gap-3 border-b border-dashed border-line px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-canvas",
+                    !n.read && "bg-accent-soft/50"
+                  )}
                 >
-                  <span className="text-lg mt-0.5 shrink-0">{getIcon(n.type)}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-sm leading-snug ${!n.read ? "font-semibold text-gray-800" : "text-gray-600"}`}>
-                      {n.message}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-0.5">{formatTime(n.created_at)}</p>
-                  </div>
-                  {!n.read && <span className="h-2 w-2 bg-blue-500 rounded-full shrink-0 mt-1.5" />}
+                  <span className="mt-0.5 shrink-0">{getIcon(n.type)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cx("block text-body leading-snug", !n.read ? "font-bold" : "text-ink-soft")}>{n.message}</span>
+                    <span className="num mt-0.5 block text-caption text-ink-soft">{formatTime(n.created_at)}</span>
+                  </span>
+                  {!n.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-label="Não lida" />}
                 </button>
               ))
             )}

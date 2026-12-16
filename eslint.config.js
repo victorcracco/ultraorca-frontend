@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'dist-ssr', 'dev-dist', 'carousels']),
+  // .claude, .agents e .impeccable: skills de design instaladas localmente (fora do git)
+  globalIgnores(['dist', 'dist-ssr', 'dev-dist', 'carousels', '.claude', '.agents', '.impeccable']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

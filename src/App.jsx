@@ -2,11 +2,19 @@ import React, { Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 // Componentes Globais
-import Layout from "./components/Layout";
 import SupportButton from "./components/SupportButton";
-import MobileNav from "./components/MobileNav";
 import AdminRoute from "./components/AdminRoute";
 import PrivateRoute from "./components/PrivateRoute";
+import { LoaderCircle } from "lucide-react";
+
+function Carregando({ texto = "Carregando…" }) {
+  return (
+    <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-ink-soft" role="status">
+      <LoaderCircle size={32} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+      <span className="text-label">{texto}</span>
+    </div>
+  );
+}
 
 // Páginas Públicas
 import LandingPage from "./pages/LandingPage";
@@ -17,6 +25,9 @@ import ForgotPassword from "./pages/ForgotPassword";
 import UpdatePassword from "./pages/UpdatePassword";
 
 // --- LAZY LOADING: cada página baixa só quando é aberta ---
+// A moldura do app (menu, sino, barra de baixo) também: quem abre a landing não baixa nada disso.
+const Layout = React.lazy(() => import("./components/Layout"));
+const MobileNav = React.lazy(() => import("./components/MobileNav"));
 const Terms = React.lazy(() => import("./pages/legal/Terms"));
 const Privacy = React.lazy(() => import("./pages/legal/Privacy"));
 const PublicBudget = React.lazy(() => import("./pages/PublicBudget"));
@@ -39,13 +50,7 @@ export default function App() {
       {/* Botão de Suporte flutuante */}
       <SupportButton />
 
-      <Suspense
-        fallback={
-          <div className="flex h-[60vh] items-center justify-center">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600" />
-          </div>
-        }
-      >
+      <Suspense fallback={<Carregando />}>
       <Routes>
         {/* --- ROTAS PÚBLICAS --- */}
         <Route path="/" element={<LandingPage />} />
@@ -81,13 +86,7 @@ export default function App() {
               <Route
                 path="admin"
                 element={
-                  <Suspense
-                    fallback={
-                      <div className="flex h-[80vh] items-center justify-center text-gray-400">
-                        <div className="animate-pulse">Carregando módulo seguro...</div>
-                      </div>
-                    }
-                  >
+                  <Suspense fallback={<Carregando texto="Carregando o painel…" />}>
                     <AdminDashboard />
                   </Suspense>
                 }
@@ -101,7 +100,9 @@ export default function App() {
       </Suspense>
 
       {/* --- BARRA DE NAVEGAÇÃO MOBILE (Fixa no Rodapé) --- */}
-      <MobileNav />
+      <Suspense fallback={null}>
+        <MobileNav />
+      </Suspense>
     </BrowserRouter>
   );
 }
