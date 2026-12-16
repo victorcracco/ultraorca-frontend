@@ -16,23 +16,21 @@ import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import UpdatePassword from "./pages/UpdatePassword";
 
-// Páginas Legais
-import Terms from "./pages/legal/Terms";
-import Privacy from "./pages/legal/Privacy";
+// --- LAZY LOADING: cada página baixa só quando é aberta ---
+const Terms = React.lazy(() => import("./pages/legal/Terms"));
+const Privacy = React.lazy(() => import("./pages/legal/Privacy"));
+const PublicBudget = React.lazy(() => import("./pages/PublicBudget"));
+const NotFound = React.lazy(() => import("./pages/NotFound"));
+const Dashboard = React.lazy(() => import("./pages/Dashboard"));
+const Budgets = React.lazy(() => import("./pages/Budgets"));
+const NewBudget = React.lazy(() => import("./pages/NewBudget"));
+const Products = React.lazy(() => import("./pages/Products"));
+const MyData = React.lazy(() => import("./pages/MyData"));
+const Tutorials = React.lazy(() => import("./pages/Tutorials"));
+const Subscription = React.lazy(() => import("./pages/Subscription"));
+const Clients = React.lazy(() => import("./pages/Clients"));
+const Finance = React.lazy(() => import("./pages/Finance"));
 
-// Página pública
-import PublicBudget from "./pages/PublicBudget";
-import NotFound from "./pages/NotFound";
-
-// Páginas da Aplicação (SaaS)
-import Dashboard from "./pages/Dashboard";
-import Budgets from "./pages/Budgets";
-import NewBudget from "./pages/NewBudget";
-import Products from "./pages/Products";
-import MyData from "./pages/MyData";
-import Tutorials from "./pages/Tutorials";
-
-// --- LAZY LOADING ---
 const AdminDashboard = React.lazy(() => import("./pages/admin/AdminDashboard"));
 
 export default function App() {
@@ -41,6 +39,13 @@ export default function App() {
       {/* Botão de Suporte flutuante */}
       <SupportButton />
 
+      <Suspense
+        fallback={
+          <div className="flex h-[60vh] items-center justify-center">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600" />
+          </div>
+        }
+      >
       <Routes>
         {/* --- ROTAS PÚBLICAS --- */}
         <Route path="/" element={<LandingPage />} />
@@ -67,8 +72,9 @@ export default function App() {
             <Route path="products" element={<Products />} />
             <Route path="my-data" element={<MyData />} />
             <Route path="tutorials" element={<Tutorials />} />
-            {/* O UltraOrça é gratuito: links antigos de assinatura voltam ao painel */}
-            <Route path="subscription" element={<Navigate to="/app" replace />} />
+            <Route path="subscription" element={<Subscription />} />
+            <Route path="clients" element={<Clients />} />
+            <Route path="finance" element={<Finance />} />
 
             {/* --- ADMIN --- */}
             <Route element={<AdminRoute />}>
@@ -92,6 +98,7 @@ export default function App() {
         {/* --- 404 CATCH-ALL --- */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
 
       {/* --- BARRA DE NAVEGAÇÃO MOBILE (Fixa no Rodapé) --- */}
       <MobileNav />

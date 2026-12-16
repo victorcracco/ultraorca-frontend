@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import ProductSelector from "../components/ProductSelector";
 import { supabase } from "../services/supabase";
-import { generateBudgetPDF } from "../utils/generateBudgetPDF";
-import { saveBudget, getBudgetById, toggleBudgetPublic } from "../services/budgetService";
+import { saveBudget, getBudgetById, toggleBudgetPublic, getMyPlan, isFreeLimitError, FREE_MONTHLY_LIMIT } from "../services/budgetService";
 import { useToast } from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
+import PriceCalculator from "../components/PriceCalculator";
+import { ensureClient, searchClients, whatsappLink } from "../services/clientService";
 
 export default function NewBudget() {
   const [searchParams] = useSearchParams();
@@ -20,6 +21,9 @@ export default function NewBudget() {
 
   const [client, setClient] = useState("");
   const [clientAddress, setClientAddress] = useState("");
+  const [clientPhone, setClientPhone] = useState("");
+  const [clientSuggestions, setClientSuggestions] = useState([]);
+  const [showCalculator, setShowCalculator] = useState(false);
   const [items, setItems] = useState([]);
   const [products, setProducts] = useState([]);
 
@@ -41,6 +45,49 @@ export default function NewBudget() {
   const [isVerifying, setIsVerifying] = useState(true);
 
   const [draftRestored, setDraftRestored] = useState(false);
+
+  // --- PLANO: grátis tem até 5 orçamentos novos por mês ---
+  const [plan, setPlan] = useState(null);
+  const [limitReached, setLimitReached] = useState(false);
+  const isPro = !!plan?.is_pro;
+
+  const refreshPlan = async () => {
+    const myPlan = await getMyPlan();
+    setPlan(myPlan);
+    return myPlan;
+  };
+
+  // Vincula o orçamento ao cadastro do cliente (cria o cliente se for novo).
+  const withClient = async (data) => {
+    try {
+      const clientId = await ensureClient({ name: client, phone: clientPhone, address: clientAddress });
+      return { ...data, clientId };
+    } catch {
+      return data;
+    }
+  };
+
+  const handleClientChange = async (value) => {
+    setClient(value);
+    if (value.trim().length < 2) {
+      setClientSuggestions([]);
+      return;
+    }
+    const found = await searchClients(value);
+    setClientSuggestions(found.filter((c) => c.name.toLowerCase() !== value.trim().toLowerCase()));
+  };
+
+  const pickClient = (c) => {
+    setClient(c.name);
+    if (c.phone) setClientPhone(c.phone);
+    if (c.address) setClientAddress(c.address);
+    setClientSuggestions([]);
+  };
+
+  const handleLimitError = () => {
+    setLimitReached(true);
+    toast.warning(`Você usou os ${FREE_MONTHLY_LIMIT} orçamentos grátis deste mês. Assine o Pro para continuar.`);
+  };
 
   const colorOptions = [
     { name: "Azul", value: "#2563eb" },
@@ -80,11 +127,17 @@ export default function NewBudget() {
               setCompanyData(parsed);
               if (parsed.corPadrao) setPrimaryColor(parsed.corPadrao);
               if (parsed.validadePadrao) setValidityDays(parsed.validadePadrao);
-            } catch (e) { }
+            } catch { /* dado salvo inválido: ignora */ }
           }
         }
 
-        // B. Novo orçamento: tenta recuperar rascunho
+        // B. Plano e uso do mês
+        const myPlan = await refreshPlan();
+        if (!editId && !myPlan.is_pro && myPlan.used_this_month >= myPlan.free_limit) {
+          setLimitReached(true);
+        }
+
+        // C. Novo orçamento: tenta recuperar rascunho
         if (!editId) {
           const draft = localStorage.getItem("budget_draft");
           if (draft) {
@@ -97,7 +150,7 @@ export default function NewBudget() {
                 if (parsedDraft.primaryColor) setPrimaryColor(parsedDraft.primaryColor);
                 setDraftRestored(true);
               }
-            } catch (e) { }
+            } catch { /* dado salvo inválido: ignora */ }
           }
         }
 
@@ -109,6 +162,10 @@ export default function NewBudget() {
             setDisplayId(savedBudget.display_id);
             setClient(savedBudget.client_name);
             setClientAddress(savedBudget.client_address || "");
+            if (savedBudget.client_id) {
+              supabase.from("clients").select("phone").eq("id", savedBudget.client_id).maybeSingle()
+                .then(({ data }) => { if (data?.phone) setClientPhone(data.phone); });
+            }
             setItems(savedBudget.items || []);
             if (savedBudget.primary_color) setPrimaryColor(savedBudget.primary_color);
             if (savedBudget.validity_days) setValidityDays(String(savedBudget.validity_days));
@@ -166,6 +223,7 @@ export default function NewBudget() {
       onConfirm: () => {
         setClient("");
         setClientAddress("");
+        setClientPhone("");
         setItems([]);
         setBudgetId(null);
         setDisplayId(null);
@@ -219,7 +277,7 @@ export default function NewBudget() {
     let empresaNome = companyData?.company_name || companyData?.nomeEmpresa || "Sua Empresa";
     // Fallback de segurança
     if (empresaNome === "Sua Empresa") {
-      try { const sn = localStorage.getItem("orcasimples_dados"); if (sn) empresaNome = JSON.parse(sn).company_name || "Sua Empresa"; } catch (e) { }
+      try { const sn = localStorage.getItem("orcasimples_dados"); if (sn) empresaNome = JSON.parse(sn).company_name || "Sua Empresa"; } catch { /* dado salvo inválido: ignora */ }
     }
 
     let message = `*ORÇAMENTO - ${empresaNome}*\n`;
@@ -240,7 +298,7 @@ export default function NewBudget() {
     message += `📅 Validade: ${validityDays} dias.\n`;
     message += `_Gerado via UltraOrça_`;
 
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
+    window.open(whatsappLink(clientPhone, message), '_blank');
   };
 
   const handleGenerateLink = async () => {
@@ -250,19 +308,21 @@ export default function NewBudget() {
       // Salva primeiro se ainda não foi salvo
       let id = budgetId || editId;
       if (!id) {
-        id = await saveBudget({ client, clientAddress, items, total, layout, primaryColor, validityDays, status: "pending" });
+        id = await saveBudget(await withClient({ client, clientAddress, items, total, layout, primaryColor, validityDays, status: "pending" }));
         setBudgetId(id);
         localStorage.removeItem("budget_draft");
       } else {
-        await saveBudget({ id, client, clientAddress, items, total, layout, primaryColor, validityDays });
+        await saveBudget(await withClient({ id, client, clientAddress, items, total, layout, primaryColor, validityDays }));
         localStorage.removeItem("budget_draft");
       }
       await toggleBudgetPublic(id, true);
       const link = `${window.location.origin}/orcamento/${id}`;
       setPublicLink(link);
       toast.success("Link gerado e orçamento salvo!");
-    } catch {
-      toast.error("Erro ao gerar o link. Tente novamente.");
+      refreshPlan();
+    } catch (error) {
+      if (isFreeLimitError(error)) handleLimitError();
+      else toast.error("Erro ao gerar o link. Tente novamente.");
     } finally {
       setLoadingLink(false);
     }
@@ -272,7 +332,7 @@ export default function NewBudget() {
     if (!publicLink) return;
     try {
       await navigator.clipboard.writeText(publicLink);
-    } catch {}
+    } catch { /* área de transferência indisponível */ }
     setLinkCopied(true);
     setTimeout(() => setLinkCopied(false), 3000);
   };
@@ -283,25 +343,44 @@ export default function NewBudget() {
     // Yield to event loop so React re-renders the spinner before blocking the main thread
     await new Promise(resolve => setTimeout(resolve, 50));
     try {
-      await generateBudgetPDF({
-        client, clientAddress, items, total, layout, primaryColor,
-        companyData, validityDays, displayId: displayId || null
-      });
-      toast.success("PDF gerado com sucesso!");
+      let currentDisplayId = displayId;
 
-      // Auto-save silently ao gerar PDF
-      try {
-        if (!budgetId && !editId) {
-          const newId = await saveBudget({ client, clientAddress, items, total, layout, primaryColor, validityDays });
+      // Salva antes de gerar: um orçamento novo conta no limite do plano grátis.
+      if (!budgetId && !editId) {
+        try {
+          const newId = await saveBudget(await withClient({ client, clientAddress, items, total, layout, primaryColor, validityDays }));
           setBudgetId(newId);
           localStorage.removeItem("budget_draft");
-        } else {
-          await saveBudget({ id: budgetId || editId, client, clientAddress, items, total, layout, primaryColor, validityDays });
-          localStorage.removeItem("budget_draft");
+          const saved = await getBudgetById(newId);
+          if (saved?.display_id) {
+            setDisplayId(saved.display_id);
+            currentDisplayId = saved.display_id;
+          }
+          refreshPlan();
+        } catch (error) {
+          if (isFreeLimitError(error)) {
+            handleLimitError();
+            return;
+          }
+          // Outros erros: o PDF sai mesmo assim, como antes
         }
-      } catch {
-        // silencioso — PDF já foi gerado
+      } else {
+        try {
+          await saveBudget(await withClient({ id: budgetId || editId, client, clientAddress, items, total, layout, primaryColor, validityDays }));
+          localStorage.removeItem("budget_draft");
+        } catch {
+          // silencioso — o PDF é gerado mesmo assim
+        }
       }
+
+      // jsPDF só é baixado quando a pessoa gera o primeiro PDF
+      const { generateBudgetPDF } = await import("../utils/generateBudgetPDF");
+      await generateBudgetPDF({
+        client, clientAddress, items, total, layout, primaryColor,
+        companyData, validityDays, displayId: currentDisplayId || null,
+        isPro,
+      });
+      toast.success("PDF gerado com sucesso!");
     } catch (error) {
       console.error("Erro PDF:", error);
       toast.error("Erro ao gerar o PDF. Verifique os dados e tente novamente.");
@@ -317,7 +396,7 @@ export default function NewBudget() {
     try {
       const budgetData = { id: budgetId || editId, client, clientAddress, items, total, layout, primaryColor, validityDays };
 
-      const newId = await saveBudget(budgetData);
+      const newId = await saveBudget(await withClient(budgetData));
       setBudgetId(newId);
       localStorage.removeItem("budget_draft");
 
@@ -331,7 +410,8 @@ export default function NewBudget() {
 
     } catch (error) {
       console.error("Erro save:", error);
-      toast.error("Erro ao salvar. Tente novamente.");
+      if (isFreeLimitError(error)) handleLimitError();
+      else toast.error("Erro ao salvar. Tente novamente.");
     } finally {
       setLoadingSave(false);
     }
@@ -412,11 +492,37 @@ export default function NewBudget() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nome *</label>
+                <div className="relative">
+                  <input
+                    className={`w-full p-2.5 border rounded-lg outline-none focus:border-blue-500 transition`}
+                    placeholder="Ex: João da Silva"
+                    value={client}
+                    autoComplete="off"
+                    onChange={(e) => handleClientChange(e.target.value)}
+                    onBlur={() => setTimeout(() => setClientSuggestions([]), 200)}
+                  />
+                  {clientSuggestions.length > 0 && (
+                    <ul className="absolute z-20 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                      {clientSuggestions.map((c) => (
+                        <li key={c.id}>
+                          <button type="button" onMouseDown={() => pickClient(c)} className="w-full text-left px-3 py-2 hover:bg-blue-50">
+                            <span className="font-semibold text-gray-800">{c.name}</span>
+                            {c.phone && <span className="text-xs text-gray-400 ml-2">{c.phone}</span>}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">WhatsApp do cliente</label>
                 <input
-                  className={`w-full p-2.5 border rounded-lg outline-none focus:border-blue-500 transition`}
-                  placeholder="Ex: João da Silva"
-                  value={client}
-                  onChange={(e) => setClient(e.target.value)}
+                  className={`w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:border-blue-500 transition`}
+                  placeholder="(14) 99999-9999"
+                  inputMode="tel"
+                  value={clientPhone}
+                  onChange={(e) => setClientPhone(e.target.value)}
                 />
               </div>
               <div>
@@ -557,7 +663,20 @@ export default function NewBudget() {
               })}
             </div>
 
-            <button onClick={addEmptyItem} className="mt-4 flex items-center gap-2 text-sm font-semibold text-blue-600 hover:bg-blue-50 px-3 py-2 rounded transition">+ Item Manual</button>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button onClick={addEmptyItem} className="flex items-center gap-2 text-sm font-semibold text-blue-600 hover:bg-blue-50 px-3 py-2 rounded transition">+ Item Manual</button>
+              <button onClick={() => setShowCalculator(true)} className="flex items-center gap-2 text-sm font-semibold text-green-700 hover:bg-green-50 px-3 py-2 rounded transition">🧮 Calcular preço</button>
+            </div>
+            {showCalculator && (
+              <PriceCalculator
+                onClose={() => setShowCalculator(false)}
+                onAdd={({ description, price }) => {
+                  setItems((prev) => [...prev, { id: crypto.randomUUID(), description, quantity: 1, price }]);
+                  setShowCalculator(false);
+                  toast.success("Item adicionado com o preço calculado.");
+                }}
+              />
+            )}
           </div>
         </div>
 
@@ -568,6 +687,27 @@ export default function NewBudget() {
 
             {saveFeedback && <div className="bg-green-100 text-green-700 text-sm p-3 rounded mb-4 text-center font-bold animate-fade-in-down">{saveFeedback}</div>}
 
+
+            {!isPro && plan && !editId && !budgetId && !limitReached && (
+              <p className="text-xs text-gray-500 mb-4 bg-gray-50 border border-gray-100 rounded-lg p-2 text-center">
+                Plano grátis: {Math.min(plan.used_this_month, FREE_MONTHLY_LIMIT)} de {FREE_MONTHLY_LIMIT} orçamentos usados este mês.{" "}
+                <Link to="/app/subscription" className="text-blue-600 font-bold underline">Conhecer o Pro</Link>
+              </p>
+            )}
+
+            {limitReached && !editId && !budgetId ? (
+              <div className="bg-orange-50 border-2 border-orange-200 rounded-xl p-6 text-center shadow-sm">
+                <div className="bg-orange-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">🔒</div>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">Limite do plano grátis</h3>
+                <p className="text-gray-600 text-sm mb-6">
+                  Você já criou {FREE_MONTHLY_LIMIT} orçamentos este mês. Com o Pro, por R$ 19,90/mês, você cria quantos quiser e o PDF sai sem o selo do UltraOrça.
+                </p>
+                <Link to="/app/subscription" className="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow-lg mb-2">
+                  Assinar o Pro
+                </Link>
+                <p className="text-xs text-gray-400">Seus orçamentos antigos continuam disponíveis para editar e enviar.</p>
+              </div>
+            ) : (
               <>
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -720,6 +860,7 @@ export default function NewBudget() {
                   </p>
                 )}
               </>
+            )}
           </div>
         </div>
       </div>

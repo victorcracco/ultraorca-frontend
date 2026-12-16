@@ -4,14 +4,13 @@ import { Helmet } from "react-helmet-async";
 import DevStarterCredit from "../components/DevStarterCredit";
 
 const STATS = [
-  { value: "R$ 0", label: "Sem mensalidade" },
-  { value: "Sem limite", label: "De orçamentos" },
+  { value: "R$ 0", label: "Para começar" },
+  { value: "5 por mês", label: "Orçamentos grátis" },
   { value: "4 modelos", label: "De PDF com sua marca" },
   { value: "Link", label: "Para o cliente aceitar" },
 ];
 
 const FEATURES = [
-  "Orçamentos ilimitados",
   "Logo, cor e 4 modelos de PDF",
   "Cadastro de produtos e serviços",
   "Link para o cliente aceitar online",
@@ -20,8 +19,8 @@ const FEATURES = [
 
 const FAQS = [
   {
-    q: "É grátis mesmo?",
-    a: "Sim. Todas as funções estão liberadas, sem limite de orçamentos e sem cartão de crédito. Não existe plano pago.",
+    q: "Quanto custa?",
+    a: "Você começa grátis, sem cartão: 5 orçamentos novos por mês, com todas as funções. Se precisar de mais, o Pro custa R$ 19,90 por mês, com orçamentos ilimitados e sem o selo do UltraOrça. Sem fidelidade.",
   },
   {
     q: "Posso colocar o logo e as cores da minha empresa?",
@@ -55,7 +54,7 @@ export default function LandingPage() {
         <title>UltraOrça | Orçamentos Profissionais em Segundos</title>
         <meta
           name="description"
-          content="O sistema definitivo para prestadores de serviço. Crie orçamentos em PDF, envie no WhatsApp e feche mais negócios."
+          content="Crie orçamentos profissionais em PDF com sua logo pelo celular e envie no WhatsApp. Comece grátis, sem cartão: 5 orçamentos por mês. Pro ilimitado por R$ 19,90."
         />
       </Helmet>
 
@@ -109,7 +108,7 @@ export default function LandingPage() {
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center pt-16 pb-24">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-blue-200 text-sm font-medium mb-8 border border-white/20">
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-            100% grátis · sem limite de orçamentos
+            Comece grátis · sem cartão de crédito
           </div>
 
           <h1 className="text-5xl md:text-7xl font-extrabold leading-[1.1] mb-6 tracking-tight">
@@ -269,23 +268,45 @@ export default function LandingPage() {
         <div className="max-w-3xl mx-auto px-6">
           <div className="text-center mb-12">
             <p className="text-blue-600 font-bold tracking-widest uppercase text-sm mb-3">Preço</p>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Quanto custa? Nada.</h2>
-            <p className="text-gray-500 text-lg">Sem plano pago, sem limite de orçamentos e sem cartão de crédito.</p>
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">Comece grátis. Assine só se precisar.</h2>
+            <p className="text-gray-500 text-lg">Sem cartão para começar e sem fidelidade no Pro.</p>
           </div>
 
-          <div className="bg-gray-900 border-2 border-blue-500 rounded-3xl p-8 md:p-10 text-white shadow-2xl">
-            <div className="flex items-baseline gap-2 mb-6">
-              <span className="text-5xl font-extrabold">R$ 0</span>
-              <span className="text-blue-200 text-sm">tudo incluído</span>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="bg-white border-2 border-gray-200 rounded-3xl p-8">
+              <p className="text-gray-600 font-bold mb-2">Grátis</p>
+              <div className="flex items-baseline gap-2 mb-6">
+                <span className="text-5xl font-extrabold text-gray-900">R$ 0</span>
+              </div>
+              <ul className="space-y-3 text-sm text-gray-700 mb-8">
+                <li className="flex gap-2"><span className="text-blue-500 font-bold">✓</span> 5 orçamentos novos por mês</li>
+                {FEATURES.map((f) => (
+                  <li key={f} className="flex gap-2"><span className="text-blue-500 font-bold">✓</span> {f}</li>
+                ))}
+                <li className="flex gap-2 text-gray-500"><span className="font-bold">•</span> Selo "Feito com UltraOrça" no PDF</li>
+              </ul>
+              <Link to="/register" className="block w-full py-3.5 bg-gray-900 hover:bg-gray-800 text-white font-bold rounded-xl text-center transition">
+                Criar minha conta grátis
+              </Link>
             </div>
-            <ul className="grid sm:grid-cols-2 gap-3 text-sm text-white mb-8">
-              {FEATURES.map((f) => (
-                <li key={f} className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> {f}</li>
-              ))}
-            </ul>
-            <Link to="/register" className="block w-full py-3.5 bg-blue-500 hover:bg-blue-400 text-white font-bold rounded-xl text-center transition shadow-lg">
-              Criar minha conta grátis
-            </Link>
+
+            <div className="bg-gray-900 border-2 border-blue-500 rounded-3xl p-8 text-white shadow-2xl relative">
+              <span className="absolute -top-3 left-8 bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full">MAIS ESCOLHIDO</span>
+              <p className="text-blue-300 font-bold mb-2">Pro</p>
+              <div className="flex items-baseline gap-2 mb-6">
+                <span className="text-5xl font-extrabold">R$ 19,90</span>
+                <span className="text-blue-200 text-sm">por mês</span>
+              </div>
+              <ul className="space-y-3 text-sm text-white mb-8">
+                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> Orçamentos ilimitados</li>
+                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> PDF e link sem o selo do UltraOrça</li>
+                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> Tudo do plano grátis</li>
+                <li className="flex gap-2"><span className="text-blue-400 font-bold">✓</span> Pix ou cartão, cancele quando quiser</li>
+              </ul>
+              <Link to="/register" className="block w-full py-3.5 bg-blue-500 hover:bg-blue-400 text-white font-bold rounded-xl text-center transition shadow-lg">
+                Começar grátis e assinar depois
+              </Link>
+            </div>
           </div>
         </div>
       </section>

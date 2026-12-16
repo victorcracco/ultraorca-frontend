@@ -36,7 +36,7 @@ export default function Privacy() {
           <h3 className="text-xl font-semibold text-gray-800 mt-6">2. Para que usamos</h3>
           <p>
             Para manter sua conta, gerar seus orçamentos e links, enviar e-mails de acesso (como a redefinição de senha) e prestar suporte.
-            O {APP_NAME} é gratuito: não pedimos dados de pagamento, não vendemos seus dados e não os usamos para anúncios.
+            Não vendemos seus dados e não os usamos para anúncios. Se você assinar o Pro, nome, CPF e e-mail são enviados ao Asaas, que processa o pagamento; os dados de cartão ficam só com o Asaas.
           </p>
 
           <h3 className="text-xl font-semibold text-gray-800 mt-6">3. Quem pode ver</h3>

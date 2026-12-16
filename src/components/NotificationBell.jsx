@@ -13,17 +13,20 @@ export default function NotificationBell({ dropUp = false }) {
 
   useEffect(() => {
     let channel;
+    let cancelled = false;
 
     async function init() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user || cancelled) return;
 
       const data = await getNotifications();
+      if (cancelled) return;
       setNotifications(data);
 
       // Realtime — escuta INSERT na tabela notifications
       channel = supabase
-        .channel("notifications_" + user.id)
+        // Nome único por instância: o sino aparece no menu lateral e no topo do celular
+        .channel(`notifications_${user.id}_${Math.random().toString(36).slice(2, 8)}`)
         .on("postgres_changes", {
           event: "INSERT",
           schema: "public",
@@ -38,6 +41,7 @@ export default function NotificationBell({ dropUp = false }) {
     init();
 
     return () => {
+      cancelled = true;
       if (channel) supabase.removeChannel(channel);
     };
   }, []);

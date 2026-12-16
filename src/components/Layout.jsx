@@ -43,7 +43,10 @@ export default function Layout() {
     { name: "Novo Orçamento", path: "/app/new-budget", icon: "📝" },
     { name: "Meus Orçamentos", path: "/app/budgets", icon: "📋" },
     { name: "Meus Produtos", path: "/app/products", icon: "📦" },
+    { name: "Clientes", path: "/app/clients", icon: "👥" },
+    { name: "Meu Caixa", path: "/app/finance", icon: "💰" },
     { name: "Dados da Empresa", path: "/app/my-data", icon: "🏢" },
+    { name: "Meu Plano", path: "/app/subscription", icon: "💎" },
     { name: "Tutoriais", path: "/app/tutorials", icon: "📚" },
   ];
 

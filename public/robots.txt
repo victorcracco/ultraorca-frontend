@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /orcamento/
+Disallow: /api/
+
+Sitemap: https://www.ultraorca.com.br/sitemap.xml

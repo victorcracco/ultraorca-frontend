@@ -19,6 +19,7 @@ export async function saveBudget(budgetData) {
         layout: budgetData.layout,
         primary_color: budgetData.primaryColor,
         validity_days: parseInt(budgetData.validityDays),
+        ...(budgetData.clientId !== undefined ? { client_id: budgetData.clientId } : {}),
         updated_at: new Date(),
       })
       .eq("id", budgetData.id)
@@ -47,6 +48,7 @@ export async function saveBudget(budgetData) {
         layout: budgetData.layout,
         primary_color: budgetData.primaryColor,
         validity_days: parseInt(budgetData.validityDays),
+        client_id: budgetData.clientId || null,
         status: "pending",
       },
     ])
@@ -177,5 +179,49 @@ export async function duplicateBudget(id) {
 export async function getPublicBudget(id) {
   const { data, error } = await supabase.rpc("get_public_budget", { p_budget_id: id });
   if (error) return null;
+  return data;
+}
+
+// --- PLANO ---
+export const FREE_MONTHLY_LIMIT = 5;
+export const PRO_PRICE = 19.9;
+
+// Plano e uso do mês, calculados no banco (função get_my_plan).
+export async function getMyPlan() {
+  const { data, error } = await supabase.rpc("get_my_plan");
+  if (error || !data) {
+    return { is_pro: false, used_this_month: 0, free_limit: FREE_MONTHLY_LIMIT, status: null, current_period_end: null };
+  }
+  return data;
+}
+
+// O banco recusa o 6º orçamento do mês no plano grátis com esta mensagem.
+export function isFreeLimitError(error) {
+  return String(error?.message || error || "").includes("LIMITE_PLANO_GRATIS");
+}
+
+// --- PAGAMENTO RECEBIDO ---
+export const PAYMENT_METHODS = ["Pix", "Dinheiro", "Cartão de crédito", "Cartão de débito", "Transferência", "Boleto"];
+
+export async function markBudgetPaid(id, { amount, method, date }) {
+  const paidAt = date ? new Date(`${date}T12:00:00-03:00`).toISOString() : new Date().toISOString();
+  const { data, error } = await supabase
+    .from("budgets")
+    .update({ paid_at: paidAt, paid_amount: Number(amount) || 0, payment_method: method || null, updated_at: new Date() })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function unmarkBudgetPaid(id) {
+  const { data, error } = await supabase
+    .from("budgets")
+    .update({ paid_at: null, paid_amount: null, payment_method: null, updated_at: new Date() })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) throw error;
   return data;
 }

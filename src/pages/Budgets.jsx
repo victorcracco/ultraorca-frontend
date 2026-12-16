@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { getBudgets, deleteBudget, toggleBudgetPublic, updateBudgetStatus, duplicateBudget } from "../services/budgetService";
 import { useToast } from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
+import PaymentSection from "../components/PaymentSection";
 
 export default function Budgets() {
   const toast = useToast();
@@ -152,7 +153,7 @@ export default function Budgets() {
     if (!link) return;
     try {
       if (navigator.clipboard) await navigator.clipboard.writeText(link);
-    } catch (e) {}
+    } catch { /* área de transferência indisponível */ }
     toast.success("Link copiado! Compartilhe com seu cliente.");
     setCopiedId(budget.id);
     setTimeout(() => setCopiedId(null), 3000);
@@ -373,6 +374,7 @@ export default function Budgets() {
                         >
                           {getStatusLabel(b.status)} ▾
                         </button>
+                        {b.paid_at && <span className="text-xs font-bold bg-green-600 text-white px-2 py-1 rounded-full">💰 Pago</span>}
                         <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">
                           {b.validity_days || 15} dias
                         </span>
@@ -490,6 +492,7 @@ export default function Budgets() {
                           >
                             {getStatusLabel(b.status)} ▾
                           </button>
+                          {b.paid_at && <span className="ml-1 text-xs font-bold bg-green-600 text-white px-2 py-1 rounded-full">💰 Pago</span>}
                           {statusDropdown === b.id && (
                             <div className="absolute left-0 top-8 z-20 bg-white border border-gray-200 rounded-xl shadow-xl py-1 min-w-[160px]">
                               {STATUS_OPTIONS.map((opt) => (
@@ -579,12 +582,22 @@ export default function Budgets() {
       </div>
 
       {/* Modal de detalhes do orçamento */}
-      {viewBudget && <BudgetDetailModal budget={viewBudget} onClose={() => setViewBudget(null)} onEdit={(id) => navigate(`/app/new-budget?id=${id}`)} />}
+      {viewBudget && (
+        <BudgetDetailModal
+          budget={viewBudget}
+          onClose={() => setViewBudget(null)}
+          onEdit={(id) => navigate(`/app/new-budget?id=${id}`)}
+          onUpdated={(updated) => {
+            setBudgets((prev) => prev.map((b) => (b.id === updated.id ? { ...b, ...updated } : b)));
+            setViewBudget((v) => ({ ...v, ...updated }));
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function BudgetDetailModal({ budget, onClose, onEdit }) {
+function BudgetDetailModal({ budget, onClose, onEdit, onUpdated }) {
   const issueDate = new Date(budget.created_at);
   const expiryDate = new Date(issueDate);
   expiryDate.setDate(expiryDate.getDate() + (budget.validity_days || 15));
@@ -594,7 +607,7 @@ function BudgetDetailModal({ budget, onClose, onEdit }) {
   const primaryColor = budget.primary_color || "#2563eb";
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-end md:items-center justify-center p-0 md:p-4 animate-scale-in" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/50 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 animate-scale-in" onClick={onClose}>
       <div
         className="bg-white w-full md:max-w-2xl md:rounded-2xl rounded-t-2xl shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
@@ -678,6 +691,9 @@ function BudgetDetailModal({ budget, onClose, onEdit }) {
             <span>Total Geral</span>
             <span className="text-xl">{total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
           </div>
+
+          {/* Recebimento e recibo */}
+          <PaymentSection budget={budget} onUpdated={onUpdated} />
 
           {/* Ações */}
           <div className="flex gap-3 pt-1">

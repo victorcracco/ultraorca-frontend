@@ -18,8 +18,8 @@ const PROFESSIONS = [
 ];
 
 const STATS = [
-  { value: "R$ 0", label: "Sem mensalidade" },
-  { value: "Sem limite", label: "De orçamentos" },
+  { value: "R$ 0", label: "Para começar" },
+  { value: "5 por mês", label: "Orçamentos grátis" },
   { value: "4 modelos", label: "De PDF com sua marca" },
   { value: "Link", label: "Para o cliente aceitar" },
 ];
@@ -74,7 +74,7 @@ function HeroSection() {
       <div className="max-w-3xl mx-auto text-center">
         {/* Badge */}
         <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-white text-sm font-medium px-4 py-1.5 rounded-full mb-8">
-          ⚡ 100% grátis — sem cartão
+          ⚡ Comece grátis — sem cartão
         </div>
 
         {/* Headline */}
@@ -98,7 +98,7 @@ function HeroSection() {
 
         {/* Trust line */}
         <p className="text-gray-400 text-sm mt-3">
-          Sem limite de orçamentos • Sem cartão de crédito
+          5 orçamentos grátis por mês • Sem cartão de crédito
         </p>
 
         {/* Profession tags */}
@@ -301,7 +301,7 @@ function FinalCTASection() {
           Comece agora. É grátis.
         </h2>
         <p className="text-blue-100 text-lg mb-10">
-          Sem cartão de crédito. Sem plano pago. Sem limite de orçamentos.
+          Sem cartão de crédito. 5 orçamentos grátis por mês; Pro ilimitado por R$ 19,90.
         </p>
         <Link
           to="/register"
@@ -345,7 +345,7 @@ export default function LandingPageAds() {
         <title>UltraOrça — Orçamentos Profissionais em PDF para Prestadores de Serviço</title>
         <meta
           name="description"
-          content="Crie orçamentos profissionais em PDF com logo, itens e total em menos de 1 minuto. Mande o link direto no WhatsApp. Grátis e sem limite de orçamentos."
+          content="Crie orçamentos profissionais em PDF com logo, itens e total em menos de 1 minuto. Mande o link direto no WhatsApp. Comece grátis, sem cartão."
         />
       </Helmet>
 

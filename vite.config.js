@@ -3,10 +3,22 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // react-helmet-async é CommonJS: empacota no build de pré-renderização
+  ssr: { noExternal: ['react-helmet-async'] },
+  build: {
+    rollupOptions: {
+      input: { main: 'index.html', app: 'app.html' },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Navegação offline cai na casca do app, não na landing pré-renderizada
+        navigateFallback: '/app.html',
+        navigateFallbackDenylist: [/^\/api\//],
+      },
       // ISSO AQUI FORÇA O PWA A FUNCIONAR NO LOCALHOST
       devOptions: {
         enabled: true

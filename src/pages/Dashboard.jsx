@@ -85,7 +85,7 @@ export default function Dashboard() {
   const totalValueMonth = budgetsThisMonth.reduce((acc, b) => acc + Number(b.total || 0), 0);
 
   // Exclusão
-  const handleDelete = (id) => setConfirmDelete({ id, bulk: false });
+  // (exclusão individual é feita pela lista em "Meus Orçamentos")
 
   const executeDelete = async () => {
     const { id } = confirmDelete;
@@ -149,7 +149,7 @@ export default function Dashboard() {
       )}
 
       {/* GRADE DE AÇÕES */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Link id="btn-new-budget" to="/app/new-budget" className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-blue-200 transition-all flex flex-col items-center text-center group">
           <div className="p-3 bg-blue-100 text-blue-600 rounded-full mb-3 group-hover:bg-blue-600 group-hover:text-white transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
@@ -180,6 +180,16 @@ export default function Dashboard() {
           </div>
           <h3 className="font-bold text-gray-800">Ajuda / Tutorial</h3>
         </button>
+        {[
+          { to: "/app/clients", icon: "👥", label: "Clientes", hover: "hover:border-indigo-200" },
+          { to: "/app/finance", icon: "💰", label: "Meu Caixa", hover: "hover:border-green-200" },
+          { to: "/app/subscription", icon: "💎", label: "Meu Plano", hover: "hover:border-amber-200" },
+        ].map((card) => (
+          <Link key={card.to} to={card.to} className={`bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg ${card.hover} transition-all flex flex-col items-center text-center`}>
+            <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-2xl mb-3">{card.icon}</div>
+            <h3 className="font-bold text-gray-800">{card.label}</h3>
+          </Link>
+        ))}
       </div>
 
       {/* CARDS DE MÉTRICAS */}

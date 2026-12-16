@@ -268,27 +268,33 @@ export default function PublicBudget() {
               </div>
             )}
 
-            {/* Rodapé */}
-            <p className="text-center text-xs text-gray-400 pt-2">
-              Orçamento gerado com <Link to="/" className="text-blue-500 hover:underline">UltraOrça</Link>
-            </p>
+            {/* Rodapé: selo só no plano grátis */}
+            {!budget.is_pro && (
+              <p className="text-center text-xs text-gray-400 pt-2">
+                Orçamento gerado com <Link to="/?utm_source=link_orcamento" className="text-blue-500 hover:underline">UltraOrça</Link>
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="mt-6 bg-blue-600 text-white rounded-2xl p-6 text-center">
-          <h3 className="font-bold text-lg mb-1">Crie orçamentos profissionais como este</h3>
-          <p className="text-blue-100 text-sm mb-4">Grátis, sem limite de orçamentos e sem cartão.</p>
-          <Link
-            to="/register"
-            className="bg-white text-blue-600 font-bold px-6 py-2.5 rounded-xl hover:bg-blue-50 transition inline-block"
-          >
-            Criar minha conta grátis
-          </Link>
-        </div>
+        {!budget.is_pro && (
+          <>
+            <div className="mt-6 bg-blue-600 text-white rounded-2xl p-6 text-center">
+              <h3 className="font-bold text-lg mb-1">Crie orçamentos profissionais como este</h3>
+              <p className="text-blue-100 text-sm mb-4">Comece grátis: 5 orçamentos por mês, sem cartão.</p>
+              <Link
+                to="/register?utm_source=link_orcamento"
+                className="bg-white text-blue-600 font-bold px-6 py-2.5 rounded-xl hover:bg-blue-50 transition inline-block"
+              >
+                Criar minha conta grátis
+              </Link>
+            </div>
 
-        <p className="text-center text-xs text-gray-400 mt-6">
-          <DevStarterCredit source="orcamento" />
-        </p>
+            <p className="text-center text-xs text-gray-400 mt-6">
+              <DevStarterCredit source="orcamento" />
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

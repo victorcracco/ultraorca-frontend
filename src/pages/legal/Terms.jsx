@@ -27,14 +27,19 @@ export default function Terms() {
 
           <h3 className="text-xl font-semibold text-gray-800 mt-6">1. O Serviço</h3>
           <p>
-            O {APP_NAME} é uma ferramenta gratuita para criar, editar e exportar orçamentos em PDF e compartilhá-los por link.
+            O {APP_NAME} é uma ferramenta para criar, editar e exportar orçamentos em PDF e compartilhá-los por link.
             Ela foi feita para autônomos e pequenas empresas apresentarem propostas comerciais com mais profissionalismo.
           </p>
 
-          <h3 className="text-xl font-semibold text-gray-800 mt-6">2. Gratuidade</h3>
+          <h3 className="text-xl font-semibold text-gray-800 mt-6">2. Planos e pagamento</h3>
           <p>
-            O uso é gratuito, sem plano pago, sem limite de orçamentos e sem cadastro de cartão de crédito.
-            Se um dia passarmos a cobrar por alguma função, avisaremos com antecedência e nada será cobrado sem a sua concordância.
+            O plano Grátis permite criar até 5 orçamentos novos por mês, sem cadastro de cartão, e exibe o selo "Feito com UltraOrça" no PDF e no link.
+            O plano Pro custa R$ 19,90 por mês, libera orçamentos ilimitados e remove o selo.
+          </p>
+          <p>
+            O Pro é cobrado mensalmente pelo Asaas, via Pix ou cartão de crédito, e é liberado assim que o pagamento é confirmado.
+            Você pode cancelar a qualquer momento na página "Meu Plano": não há multa nem fidelidade, novas cobranças deixam de ser geradas e o Pro continua até o fim do período já pago.
+            Mudanças de preço serão avisadas com pelo menos 30 dias de antecedência.
           </p>
 
           <h3 className="text-xl font-semibold text-gray-800 mt-6">3. Responsabilidades</h3>
@@ -59,7 +64,7 @@ export default function Terms() {
 
           <h3 className="text-xl font-semibold text-gray-800 mt-6">6. Disponibilidade</h3>
           <p>
-            Por ser um serviço gratuito, o {APP_NAME} é oferecido sem garantia de disponibilidade. Podem ocorrer interrupções por manutenção, falhas de provedores ou eventos de força maior.
+            O {APP_NAME} é oferecido sem garantia de disponibilidade contínua. Podem ocorrer interrupções por manutenção, falhas de provedores ou eventos de força maior.
             Recomendamos guardar uma cópia em PDF dos orçamentos importantes.
           </p>
 

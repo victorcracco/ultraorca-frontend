@@ -46,7 +46,8 @@ export async function generateBudgetPDF({
     primaryColor = "#2563eb",
     companyData = null,
     validityDays = 15,
-    displayId = null
+    displayId = null,
+    isPro = false
 }) {
     try {
         // 1. DADOS
@@ -99,7 +100,7 @@ export async function generateBudgetPDF({
             if (logoSrc) {
                 try {
                     doc.addImage(logoSrc, logoImgFormat, marginX, y, 30, 30);
-                } catch (e) { /* silencioso */ }
+                } catch { /* silencioso */ }
             }
 
             // Título
@@ -168,7 +169,7 @@ export async function generateBudgetPDF({
             if (logoSrc) {
                 try {
                     doc.addImage(logoSrc, logoImgFormat, marginX, y, 25, 25);
-                } catch (e) { /* silencioso */ }
+                } catch { /* silencioso */ }
             }
 
             doc.setFont("helvetica", "bold");
@@ -223,7 +224,7 @@ export async function generateBudgetPDF({
             if (logoSrc) {
                 try {
                     doc.addImage(logoSrc, logoImgFormat, pageWidth / 2 - 15, y, 30, 30);
-                } catch (e) { /* silencioso */ }
+                } catch { /* silencioso */ }
                 y += 35;
             } else {
                 y += 10;
@@ -279,7 +280,7 @@ export async function generateBudgetPDF({
             if (logoSrc) {
                 try {
                     doc.addImage(logoSrc, logoImgFormat, marginX + 5, y - 5, 20, 20);
-                } catch (e) { /* silencioso */ }
+                } catch { /* silencioso */ }
             }
 
             doc.setFont("times", "bold");
@@ -395,11 +396,18 @@ export async function generateBudgetPDF({
         doc.text("TOTAL GERAL", pageWidth - marginX - larguraDoValor - 5, finalY + 10, { align: "right" });
 
         // --- RODAPÉ ---
-        doc.setFontSize(8);
-        doc.setTextColor(150, 150, 150);
-        doc.setFont("helvetica", "normal");
-        const footerText = `Gerado via UltraOrça`;
-        doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: "center" });
+        // Plano grátis: selo do UltraOrça em todas as páginas. Pro: sem selo.
+        if (!isPro) {
+            const totalPages = doc.getNumberOfPages();
+            for (let page = 1; page <= totalPages; page++) {
+                doc.setPage(page);
+                doc.setFontSize(8);
+                doc.setTextColor(120, 120, 120);
+                doc.setFont("helvetica", "normal");
+                doc.text("Orçamento feito com UltraOrça · crie o seu grátis em ultraorca.com.br", pageWidth / 2, pageHeight - 10, { align: "center" });
+                doc.link(pageWidth / 2 - 55, pageHeight - 14, 110, 6, { url: "https://ultraorca.com.br/?utm_source=pdf&utm_medium=selo" });
+            }
+        }
 
         // --- SALVAR ---
         const pdfBlob = doc.output('blob');
@@ -413,7 +421,7 @@ export async function generateBudgetPDF({
                     await navigator.share(shareData);
                     return;
                 }
-            } catch (error) { /* fallthrough to blob download */ }
+            } catch { /* segue para o download */ }
         }
 
         // Blob URL download — funciona em todos os browsers modernos, independente

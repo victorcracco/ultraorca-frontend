@@ -1,4 +1,3 @@
-/* global process */
 // Mantém o projeto Supabase ativo: no plano grátis ele é pausado depois de
 // alguns dias sem uso do banco. A Vercel chama esta rota uma vez por dia (vercel.json).
 export default async function handler(req, res) {
