@@ -4,6 +4,10 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "../services/supabase";
 import ReCAPTCHA from "react-google-recaptcha";
 import { useToast } from "../components/Toast";
+import { ImagePlus } from "lucide-react";
+import AuthLayout from "../components/AuthLayout";
+import Button from "../components/Button";
+import Input from "../components/Input";
 
 const RECAPTCHA_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
 
@@ -11,6 +15,7 @@ export default function Register() {
   const navigate = useNavigate();
   const toast = useToast();
   const [loading, setLoading] = useState(false);
+  const [mostrarSenha, setMostrarSenha] = useState(false);
 
   const [captchaToken, setCaptchaToken] = useState(RECAPTCHA_KEY ? null : "bypass");
   const captchaRef = useRef(null);
@@ -58,12 +63,22 @@ export default function Register() {
     e.preventDefault();
 
     if (RECAPTCHA_KEY && !captchaToken) {
-      toast.error("Por favor, confirme que você não é um robô.");
+      toast.error("Marque “Não sou um robô” para continuar.");
+      return;
+    }
+
+    // Mesma regra da troca de senha: 8 caracteres e pelo menos um número
+    if (formData.password.length < 8) {
+      toast.error("A senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+    if (!/\d/.test(formData.password)) {
+      toast.error("A senha precisa ter pelo menos um número.");
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      toast.error("As senhas não conferem. Por favor, digite novamente.");
+      toast.error("As duas senhas estão diferentes. Digite de novo.");
       return;
     }
 
@@ -117,7 +132,7 @@ export default function Register() {
 
     } catch (error) {
       console.error("Erro no cadastro:", error);
-      toast.error(error.message || "Erro ao criar conta. Tente novamente.");
+      toast.error(error.message || "Não deu para criar a conta. Tente de novo.");
 
       if (captchaRef.current) captchaRef.current.reset();
       setCaptchaToken(RECAPTCHA_KEY ? null : "bypass");
@@ -127,218 +142,160 @@ export default function Register() {
     }
   };
 
+  const senhaFraca = formData.password.length > 0 && (formData.password.length < 8 || !/\d/.test(formData.password));
+  const senhasDiferentes = formData.confirmPassword.length > 0 && formData.password !== formData.confirmPassword;
+
   return (
-    <div className="min-h-screen flex bg-white">
+    <AuthLayout
+      title="Criar conta grátis"
+      description="Com estes dados, seus orçamentos já saem com o nome da sua empresa."
+      aside={{ titulo: "Seu primeiro orçamento sai em um minuto.", texto: "Grátis para começar: 5 orçamentos novos por mês, com PDF e link para o cliente aceitar." }}
+      footer={
+        <>
+          Já tem conta?{" "}
+          <Link to="/login" className="font-bold text-ink underline underline-offset-4">
+            Entrar
+          </Link>
+        </>
+      }
+    >
       <Helmet>
-        <title>Criar Conta | UltraOrça</title>
+        <title>Criar conta | UltraOrça</title>
       </Helmet>
 
-      {/* --- LADO ESQUERDO: FORMULÁRIO --- */}
-      <div className="w-full lg:w-1/2 flex flex-col px-8 sm:px-12 lg:px-20 py-8 overflow-y-auto h-screen custom-scrollbar">
-
-        {/* Botão Voltar */}
-        <div className="mb-6">
-          <Link to="/" className="inline-flex items-center text-gray-500 hover:text-blue-600 transition text-sm font-medium gap-1">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-            Voltar para o site
-          </Link>
-        </div>
-
-        <div className="max-w-md w-full mx-auto pb-10">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Dados da Empresa</h1>
-          <p className="text-gray-500 mb-8">Preencha para que seus orçamentos já saiam prontos.</p>
-
-          <form onSubmit={handleRegister} className="space-y-5">
-
-            {/* LOGO */}
-            <div className="flex items-center gap-4 mb-6 p-4 bg-gray-50 border border-dashed border-gray-300 rounded-xl">
-              <div className="relative w-16 h-16 rounded-full bg-white border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+      <form onSubmit={handleRegister} className="space-y-6">
+        <fieldset className="space-y-4">
+          <legend className="mb-3 text-title text-ink">Você e sua empresa</legend>
+          <Input
+            label="Seu nome"
+            name="personalName"
+            required
+            autoComplete="name"
+            value={formData.personalName}
+            onChange={handleChange}
+            placeholder="Ex: João Silva"
+          />
+          <Input
+            label="Nome da empresa"
+            name="companyName"
+            required
+            autoComplete="organization"
+            value={formData.companyName}
+            onChange={handleChange}
+            placeholder="Ex: Silva Elétrica"
+            hint="Aparece no topo do orçamento. Pode ser o seu nome."
+          />
+          <Input
+            label="WhatsApp"
+            name="whatsapp"
+            type="tel"
+            inputMode="tel"
+            required
+            autoComplete="tel"
+            value={formData.whatsapp}
+            onChange={handleChange}
+            placeholder="(00) 00000-0000"
+          />
+          <Input
+            label="Endereço"
+            optional
+            name="address"
+            autoComplete="street-address"
+            value={formData.address}
+            onChange={handleChange}
+            placeholder="Rua, número, bairro e cidade"
+          />
+          <div>
+            <p className="mb-1.5 text-label text-ink">
+              Logo <span className="font-normal text-ink-soft">(opcional)</span>
+            </p>
+            <div className="flex items-center gap-3">
+              <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-field border-[1.5px] border-dashed border-line-strong bg-surface">
                 {logoPreview ? (
-                  <img src={logoPreview} alt="Preview" className="w-full h-full object-cover" />
+                  <img src={logoPreview} alt="Prévia da logo" className="h-full w-full object-contain" />
                 ) : (
-                  <span className="text-2xl text-gray-300">📷</span>
+                  <ImagePlus size={24} strokeWidth={1.75} aria-hidden="true" className="text-ink-soft" />
                 )}
-              </div>
-              <div className="flex-grow">
-                <label className="block text-sm font-medium text-gray-700">Logo da Empresa (Opcional)</label>
-                <label className="cursor-pointer text-blue-600 text-xs font-bold hover:underline">
-                  Carregar imagem
-                  <input type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
-                </label>
-              </div>
-            </div>
-
-            {/* DADOS PESSOAIS E EMPRESA (Lado a Lado) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Seu Nome</label>
-                <input
-                  type="text"
-                  name="personalName"
-                  required
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Ex: João Silva"
-                  value={formData.personalName}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Nome da Empresa</label>
-                <input
-                  type="text"
-                  name="companyName"
-                  required
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Ex: Silva Elétrica"
-                  value={formData.companyName}
-                  onChange={handleChange}
-                />
-              </div>
-            </div>
-
-            {/* ENDEREÇO */}
-            <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Endereço Comercial</label>
-              <input
-                type="text"
-                name="address"
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                placeholder="Rua, Número, Bairro e Cidade"
-                value={formData.address}
-                onChange={handleChange}
-              />
-            </div>
-
-            {/* CONTATO (Lado a Lado) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">WhatsApp</label>
-                <input
-                  type="tel"
-                  name="whatsapp"
-                  required
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="(00) 00000-0000"
-                  value={formData.whatsapp}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">E-mail (Login)</label>
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="seu@email.com"
-                  value={formData.email}
-                  onChange={handleChange}
-                />
-              </div>
-            </div>
-
-            {/* SENHAS (Lado a Lado) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Senha</label>
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  minLength={6}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Mínimo 6 dígitos"
-                  value={formData.password}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Confirmar Senha</label>
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  required
-                  className={`w-full px-4 py-3 bg-gray-50 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${formData.confirmPassword && formData.password !== formData.confirmPassword
-                      ? "border-red-300 focus:ring-red-200"
-                      : "border-gray-200"
-                    }`}
-                  placeholder="Repita a senha"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                />
-                {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                  <p className="text-red-500 text-xs mt-1 font-medium">As senhas não conferem.</p>
-                )}
-              </div>
-            </div>
-
-            {/* ReCAPTCHA — só renderiza se a chave estiver configurada */}
-            {RECAPTCHA_KEY && (
-              <div className="flex justify-center mt-4">
-                <ReCAPTCHA
-                  ref={captchaRef}
-                  sitekey={RECAPTCHA_KEY}
-                  onChange={(token) => setCaptchaToken(token)}
-                />
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading || !captchaToken}
-              className={`w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition shadow-lg mt-4 flex justify-center items-center gap-2 transform active:scale-[0.98] ${loading || !captchaToken ? "opacity-70 cursor-not-allowed bg-gray-400" : ""}`}
-            >
-              {loading ? (
-                <>
-                  <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                  </svg>
-                  <span>Criando cadastro...</span>
-                </>
-              ) : "Finalizar Cadastro →"}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-gray-500">
-            Já tem uma conta?{" "}
-            <Link to="/login" className="text-blue-600 font-bold hover:underline">
-              Fazer login
-            </Link>
-          </p>
-        </div>
-      </div>
-
-      {/* --- LADO DIREITO: VISUAL (Mantido igual) --- */}
-      <div className="hidden lg:flex w-1/2 bg-gradient-to-br from-blue-900 to-slate-900 relative overflow-hidden items-center justify-center p-12 h-screen sticky top-0">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500 rounded-full blur-3xl opacity-20 -translate-y-1/2 translate-x-1/2"></div>
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500 rounded-full blur-3xl opacity-20 translate-y-1/2 -translate-x-1/2"></div>
-
-        <div className="relative z-10 max-w-lg text-white">
-          <div className="mb-8 flex items-center gap-2">
-            <span className="text-4xl">🚀</span>
-            <span className="text-2xl font-bold">UltraOrça</span>
-          </div>
-          <h2 className="text-4xl font-bold mb-6 leading-tight">
-            Tudo pronto para você trabalhar.
-          </h2>
-          <p className="text-blue-200 text-lg mb-8">
-            Ao preencher seus dados ao lado, nós já configuramos o seu modelo de PDF automaticamente. Seu primeiro orçamento sai em menos de 1 minuto.
-          </p>
-
-          <div className="bg-white/5 backdrop-blur-sm p-6 rounded-2xl border border-white/10">
-            <div className="flex gap-4 items-start">
-              <div className="bg-green-500/20 p-2 rounded-lg text-green-400">🛡️</div>
-              <div>
-                <h3 className="font-bold text-white">Seus dados estão seguros</h3>
-                <p className="text-sm text-gray-400 mt-1">Seguimos rigorosos padrões de segurança e privacidade. Você está no controle.</p>
-              </div>
+              </span>
+              <input id="logo-cadastro" type="file" accept="image/*" className="peer sr-only" onChange={handleLogoChange} />
+              <label
+                htmlFor="logo-cadastro"
+                className="inline-flex min-h-touch cursor-pointer items-center rounded-control border-[1.5px] border-ink px-4 text-label text-ink hover:bg-ink/5 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+              >
+                {logoPreview ? "Trocar imagem" : "Carregar imagem"}
+              </label>
             </div>
           </div>
+        </fieldset>
+
+        <div className="border-t border-line pt-6">
+        <fieldset className="space-y-4">
+          <legend className="mb-3 text-title text-ink">Seu acesso</legend>
+          <Input
+            label="E-mail"
+            name="email"
+            type="email"
+            inputMode="email"
+            required
+            autoComplete="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="seu@email.com"
+          />
+          <Input
+            label="Senha"
+            name="password"
+            type={mostrarSenha ? "text" : "password"}
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={formData.password}
+            onChange={handleChange}
+            hint="Pelo menos 8 caracteres e 1 número."
+            error={senhaFraca ? "Use pelo menos 8 caracteres e 1 número." : undefined}
+          />
+          <Input
+            label="Repita a senha"
+            name="confirmPassword"
+            type={mostrarSenha ? "text" : "password"}
+            required
+            autoComplete="new-password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            error={senhasDiferentes ? "As duas senhas estão diferentes." : undefined}
+          />
+          <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 text-label text-ink">
+            <input type="checkbox" className="h-5 w-5 accent-ink" checked={mostrarSenha} onChange={(e) => setMostrarSenha(e.target.checked)} />
+            Mostrar senhas
+          </label>
+        </fieldset>
         </div>
-      </div>
-    </div>
+
+        {/* ReCAPTCHA — só renderiza se a chave estiver configurada */}
+        {RECAPTCHA_KEY && (
+          <div className="flex justify-center">
+            <ReCAPTCHA
+              ref={captchaRef}
+              sitekey={RECAPTCHA_KEY}
+              onChange={(token) => setCaptchaToken(token)}
+            />
+          </div>
+        )}
+
+        <div>
+          <Button type="submit" size="lg" block loading={loading} disabled={!captchaToken}>
+            {loading ? "Criando sua conta…" : "Criar minha conta"}
+          </Button>
+          {!captchaToken && !loading && (
+            <p className="mt-2 text-center text-caption text-ink-soft">Marque “Não sou um robô” para continuar.</p>
+          )}
+          <p className="mt-3 text-center text-caption text-ink-soft">
+            Leia os{" "}
+            <Link to="/terms" className="underline underline-offset-2">Termos de uso</Link> e a{" "}
+            <Link to="/privacy" className="underline underline-offset-2">Política de privacidade</Link>.
+          </p>
+        </div>
+      </form>
+    </AuthLayout>
   );
 }

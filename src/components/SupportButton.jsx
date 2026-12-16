@@ -20,7 +20,7 @@ export default function SupportButton() {
       rel="noopener noreferrer"
       aria-label="Falar com o suporte do UltraOrça no WhatsApp"
       className={cx(
-        "fixed bottom-5 right-5 z-fab items-center gap-2 rounded-full bg-ink text-surface shadow-raise transition-[background-color,transform] duration-fast ease-out hover:bg-ink/90 active:scale-[0.97]",
+        "fixed bottom-5 right-5 z-fab items-center gap-2 rounded-full border border-surface/30 bg-ink text-surface shadow-raise transition-[background-color,transform] duration-fast ease-out hover:bg-ink/90 active:scale-[0.97]",
         "flex h-14 w-14 justify-center md:h-12 md:w-auto md:px-5"
       )}
     >

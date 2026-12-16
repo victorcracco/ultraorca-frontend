@@ -243,6 +243,40 @@ try {
     esperar(local.every((v) => v && v.includes("Hidráulica")), "as chaves do aparelho não foram gravadas");
     esperar(await page.getByText("Silva Elétrica e Hidráulica", { exact: true }).count() >= 1, "a prévia não acompanha o nome");
   });
+
+  await caso("entrar: erro explica e senha certa leva ao app", async (page, state) => {
+    await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
+    await page.getByLabel("E-mail").fill("eletricista.teste@exemplo.test");
+    await page.getByLabel("Senha", { exact: true }).fill("errada123");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "não conferem" }).waitFor();
+    state.loggedIn = true;
+    await page.getByLabel("Senha", { exact: true }).fill("certa1234");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await page.waitForURL(/\/app$/);
+  }, { loggedIn: false });
+
+  await caso("cadastro: senha precisa de 8 caracteres e 1 número", async (page) => {
+    await page.goto(`${BASE}/register`, { waitUntil: "networkidle" });
+    let cadastros = 0;
+    page.on("request", (r) => { if (r.url().includes("/auth/v1/signup")) cadastros++; });
+    await page.getByLabel("Seu nome").fill("João Teste");
+    await page.getByLabel("Nome da empresa").fill("Teste Elétrica");
+    await page.getByLabel("WhatsApp", { exact: true }).fill("(14) 99999-0000");
+    await page.getByLabel("E-mail").fill("novo.teste@exemplo.test");
+    await page.getByLabel("Senha", { exact: true }).fill("semnumero");
+    await page.getByLabel("Repita a senha").fill("semnumero");
+    await page.getByText("Use pelo menos 8 caracteres e 1 número.").waitFor();
+    await page.getByRole("button", { name: "Criar minha conta" }).click();
+    await page.getByText("A senha precisa ter pelo menos um número.").waitFor();
+    esperar(cadastros === 0, "pediu o cadastro com senha fraca");
+    await page.getByLabel("Senha", { exact: true }).fill("comnumero1");
+    await page.getByLabel("Repita a senha").fill("comnumero1");
+    const pedido = page.waitForRequest((r) => r.url().includes("/auth/v1/signup"));
+    await page.getByRole("button", { name: "Criar minha conta" }).click();
+    const corpo = (await pedido).postDataJSON();
+    esperar(corpo.data?.company_name === "Teste Elétrica" && corpo.data?.whatsapp, "os dados da empresa não foram no cadastro");
+  }, { loggedIn: false });
 } finally {
   await browser.close();
 }

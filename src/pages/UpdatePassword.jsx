@@ -2,12 +2,17 @@ import { useState, useEffect } from "react";
 import { supabase } from "../services/supabase";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../components/Toast";
+import { Helmet } from "react-helmet-async";
+import AuthLayout from "../components/AuthLayout";
+import Button from "../components/Button";
+import Input from "../components/Input";
 
 export default function UpdatePassword() {
   const toast = useToast();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mostrarSenha, setMostrarSenha] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -23,15 +28,15 @@ export default function UpdatePassword() {
     e.preventDefault();
 
     if (password.length < 8) {
-      toast.error("A senha deve ter no mínimo 8 caracteres.");
+      toast.error("A senha precisa ter pelo menos 8 caracteres.");
       return;
     }
     if (!/\d/.test(password)) {
-      toast.error("A senha deve conter pelo menos um número.");
+      toast.error("A senha precisa ter pelo menos um número.");
       return;
     }
     if (password !== confirm) {
-      toast.error("As senhas não coincidem.");
+      toast.error("As duas senhas estão diferentes. Digite de novo.");
       return;
     }
 
@@ -39,58 +44,54 @@ export default function UpdatePassword() {
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
-      toast.error("Erro ao atualizar: " + error.message);
+      toast.error("Não deu para salvar a senha nova: " + error.message);
     } else {
-      toast.success("Senha atualizada com sucesso!");
+      toast.success("Senha nova salva.");
       navigate("/app");
     }
     setLoading(false);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-        <h1 className="text-2xl font-bold text-gray-800 mb-6">Definir Nova Senha</h1>
-        <form onSubmit={handleUpdate} className="space-y-4">
-          <div>
-            <input
-              type="password"
-              placeholder="Nova senha (mín. 8 caracteres + 1 número)"
-              className={`w-full p-3 border rounded-lg outline-none transition focus:ring-2 ${
-                isWeak ? "border-red-400 focus:ring-red-300" : "border-gray-300 focus:ring-blue-500"
-              }`}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-            />
-            {isWeak && <p className="text-red-500 text-xs mt-1">Mínimo de 8 caracteres e pelo menos 1 número.</p>}
-          </div>
+    <AuthLayout
+      title="Criar senha nova"
+      description="Escolha uma senha que você lembre. Ela vale a partir de agora."
+      back={null}
+      aside={{ titulo: "Pronto para voltar aos seus orçamentos." }}
+    >
+      <Helmet>
+        <title>Senha nova | UltraOrça</title>
+      </Helmet>
 
-          <div>
-            <input
-              type="password"
-              placeholder="Confirme a nova senha"
-              className={`w-full p-3 border rounded-lg outline-none transition focus:ring-2 ${
-                mismatch ? "border-red-400 focus:ring-red-300" : "border-gray-300 focus:ring-blue-500"
-              }`}
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              required
-            />
-            {mismatch && <p className="text-red-500 text-xs mt-1">As senhas não coincidem.</p>}
-          </div>
-
-          <button
-            disabled={loading || isWeak || mismatch}
-            className={`w-full p-3 rounded-lg font-bold text-white transition ${
-              loading || isWeak || mismatch ? "bg-gray-400 cursor-not-allowed" : "bg-green-600 hover:bg-green-700"
-            }`}
-          >
-            {loading ? "Salvando..." : "Alterar Senha"}
-          </button>
-        </form>
-      </div>
-    </div>
+      <form onSubmit={handleUpdate} className="space-y-5">
+        <Input
+          label="Senha nova"
+          type={mostrarSenha ? "text" : "password"}
+          required
+          minLength={8}
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          hint="Pelo menos 8 caracteres e 1 número."
+          error={isWeak ? "Use pelo menos 8 caracteres e 1 número." : undefined}
+        />
+        <Input
+          label="Repita a senha nova"
+          type={mostrarSenha ? "text" : "password"}
+          required
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          error={mismatch ? "As duas senhas estão diferentes." : undefined}
+        />
+        <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 text-label text-ink">
+          <input type="checkbox" className="h-5 w-5 accent-ink" checked={mostrarSenha} onChange={(e) => setMostrarSenha(e.target.checked)} />
+          Mostrar senhas
+        </label>
+        <Button type="submit" size="lg" block loading={loading} disabled={isWeak || mismatch}>
+          {loading ? "Salvando…" : "Salvar senha nova"}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }
