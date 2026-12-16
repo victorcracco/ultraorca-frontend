@@ -4,7 +4,7 @@
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
 import { writeFileSync } from "node:fs";
-import { installSupabaseMock } from "./support/supabase-mock.mjs";
+import { installSupabaseMock, PLANO_PENDENTE, PLANO_PRO } from "./support/supabase-mock.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:5173";
 const out = process.argv[2];
@@ -25,6 +25,9 @@ const PAGES = [
   { path: "/app/products" },
   { path: "/app/my-data" },
   { path: "/app/tutorials" },
+  { path: "/update-password" },
+  { path: "/app/subscription", nome: "/app/subscription (pendente)", mock: { plan: PLANO_PENDENTE } },
+  { path: "/app/subscription", nome: "/app/subscription (Pro)", mock: { plan: PLANO_PRO } },
 ];
 
 const browser = await chromium.launch();
@@ -34,7 +37,7 @@ try {
   for (const p of PAGES) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "pt-BR", reducedMotion: "reduce" });
     await context.route(/google\.com|gstatic\.com|viacep\.com\.br/, (r) => r.abort());
-    await installSupabaseMock(context, { loggedIn: p.loggedIn !== false });
+    await installSupabaseMock(context, { loggedIn: p.loggedIn !== false, ...p.mock });
     await context.addInitScript(() => { try { localStorage.setItem("tutorial_v1_completed", "true"); } catch { /* */ } });
     const page = await context.newPage();
     await page.goto(`${BASE}${p.path}`, { waitUntil: "networkidle" });
@@ -42,8 +45,8 @@ try {
     const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const violations = result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") }));
     totalViolations += violations.length;
-    report.push({ path: p.path, violations });
-    console.log(`${p.path}: ${violations.length} regras violadas${violations.length ? " — " + violations.map((v) => `${v.id}(${v.impact},${v.nodes})`).join(", ") : ""}`);
+    report.push({ path: p.nome || p.path, violations });
+    console.log(`${p.nome || p.path}: ${violations.length} regras violadas${violations.length ? " — " + violations.map((v) => `${v.id}(${v.impact},${v.nodes})`).join(", ") : ""}`);
     await context.close();
   }
 } finally {
@@ -51,4 +54,4 @@ try {
 }
 if (out) writeFileSync(out, JSON.stringify(report, null, 2));
 console.log(`Total: ${totalViolations} regras violadas em ${PAGES.length} páginas`);
-process.exitCode = 0;
+process.exitCode = totalViolations ? 1 : 0;

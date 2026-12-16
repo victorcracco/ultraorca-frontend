@@ -35,6 +35,11 @@ function fakeUser() {
   };
 }
 
+// Estados do plano (o que get_my_plan devolve).
+export const PLANO_GRATIS = { is_pro: false, used_this_month: 3, free_limit: 5, status: null, current_period_end: null };
+export const PLANO_PENDENTE = { ...PLANO_GRATIS, status: "pending" };
+export const PLANO_PRO = { is_pro: true, used_this_month: 12, free_limit: 5, status: "active", current_period_end: new Date(Date.now() + 30 * DAY).toISOString() };
+
 function item(description, quantity, price) {
   return { id: `it-${description.length}-${price}`, description, quantity, price };
 }
@@ -113,12 +118,14 @@ export function defaultState(overrides = {}) {
     { id: "n2", user_id: USER_ID, type: "budget_rejected", message: "Ana Paula Ribeiro recusou o orçamento #3", budget_id: budgets[4].id, read: true, created_at: iso(30 * DAY) },
   ];
 
-  const plan = { is_pro: false, used_this_month: 3, free_limit: 5, status: null, current_period_end: null };
+  const plan = { ...PLANO_GRATIS };
 
   return {
     loggedIn: true,
     budgets, clients, products, profile, notifications, plan,
     ...overrides,
+    // Cópia: um teste que mexe no plano não muda o de outro.
+    plan: { ...(overrides.plan || plan) },
   };
 }
 
@@ -287,5 +294,52 @@ export async function installSupabaseMock(context, overrides = {}) {
   });
 
   // Realtime (websocket) fica sem servidor: o sino só não recebe novidades ao vivo.
+  // Para simular o tempo real, use installRealtimeMock.
   return state;
+}
+
+// ---------- Realtime (websocket do Supabase, protocolo Phoenix vsn 2.0.0) ----------
+// Mensagens de texto são arrays: [join_ref, ref, topic, event, payload].
+// Devolve inserir(tabela, registro), que entrega um INSERT a todo canal inscrito nela.
+export async function installRealtimeMock(context) {
+  const canais = []; // { ws, topic, id, table }
+  let proximoId = 1;
+
+  await context.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
+    ws.onMessage((bruto) => {
+      if (typeof bruto !== "string") return;
+      const [joinRef, ref, topic, event, payload] = JSON.parse(bruto);
+      const responder = (response = {}) => ws.send(JSON.stringify([joinRef, ref, topic, "phx_reply", { status: "ok", response }]));
+      if (event === "heartbeat") return responder();
+      if (event === "phx_join") {
+        const pedidos = payload?.config?.postgres_changes || [];
+        const aceitos = pedidos.map((p) => ({ ...p, id: proximoId++ }));
+        aceitos.forEach((a) => canais.push({ ws, topic, joinRef, id: a.id, table: a.table }));
+        return responder({ postgres_changes: aceitos });
+      }
+      if (event === "phx_leave") {
+        for (let i = canais.length - 1; i >= 0; i--) if (canais[i].topic === topic) canais.splice(i, 1);
+        return responder();
+      }
+      if (ref) responder(); // access_token e afins
+    });
+  });
+
+  const tipos = (registro) =>
+    Object.entries(registro).map(([name, v]) => ({ name, type: typeof v === "boolean" ? "bool" : name.endsWith("_at") ? "timestamptz" : "text" }));
+
+  return {
+    inscritos: (table) => canais.filter((c) => c.table === table).length,
+    inserir(table, registro) {
+      for (const c of canais.filter((x) => x.table === table)) {
+        c.ws.send(JSON.stringify([c.joinRef, null, c.topic, "postgres_changes", {
+          ids: [c.id],
+          data: {
+            type: "INSERT", schema: "public", table, commit_timestamp: new Date().toISOString(),
+            columns: tipos(registro), record: registro, errors: null,
+          },
+        }]));
+      }
+    },
+  };
 }

@@ -2,7 +2,7 @@
 // Uso: node tests/e2e/responsivo.mjs [larguras=360,390,768,1024,1440]
 // Precisa do servidor de desenvolvimento em modo localsb (porta 5173).
 import { chromium } from "playwright";
-import { installSupabaseMock } from "./support/supabase-mock.mjs";
+import { installSupabaseMock, PLANO_PENDENTE, PLANO_PRO } from "./support/supabase-mock.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:5173";
 const larguras = (process.argv[2] || "360,390,768,1024,1440").split(",").map(Number);
@@ -24,6 +24,9 @@ const PAGINAS = [
   { path: "/app/products" },
   { path: "/app/my-data" },
   { path: "/app/tutorials" },
+  { path: "/update-password" },
+  { path: "/app/subscription", nome: "/app/subscription (pendente)", mock: { plan: PLANO_PENDENTE } },
+  { path: "/app/subscription", nome: "/app/subscription (Pro)", mock: { plan: PLANO_PRO } },
 ];
 
 const browser = await chromium.launch();
@@ -38,7 +41,7 @@ try {
         timezoneId: "America/Sao_Paulo",
       });
       await context.route(/google\.com|gstatic\.com|viacep\.com\.br/, (r) => r.abort());
-      await installSupabaseMock(context, { loggedIn: pg.loggedIn !== false });
+      await installSupabaseMock(context, { loggedIn: pg.loggedIn !== false, ...pg.mock });
       await context.addInitScript(() => localStorage.setItem("tutorial_v1_completed", "true"));
       const page = await context.newPage();
       await page.goto(`${BASE}${pg.path}`, { waitUntil: "networkidle" });
@@ -84,7 +87,7 @@ try {
       if (r.pequenos.length) erros.push(`alvos < 44px: ${r.pequenos.join("; ")}`);
       if (erros.length) {
         problemas++;
-        console.log(`✗ ${w}px ${pg.path}\n    ${erros.join("\n    ")}`);
+        console.log(`✗ ${w}px ${pg.nome || pg.path}\n    ${erros.join("\n    ")}`);
       }
       await context.close();
     }

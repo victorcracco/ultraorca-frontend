@@ -1,7 +1,7 @@
 // Testes de fumaça dos fluxos que não podem quebrar, com o Supabase simulado.
 // Uso: node tests/e2e/smoke.mjs [filtro]   (precisa do servidor: npx vite --mode localsb --port 5173)
 import { chromium } from "playwright";
-import { installSupabaseMock } from "./support/supabase-mock.mjs";
+import { installSupabaseMock, installRealtimeMock, PLANO_PENDENTE, PLANO_PRO, USER_ID } from "./support/supabase-mock.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:5173";
 const filtro = process.argv[2];
@@ -310,6 +310,141 @@ try {
     await page.getByRole("heading", { name: "Página não encontrada" }).waitFor();
     esperar((await page.getByRole("link", { name: "Ir para o site" }).getAttribute("href")) === "/", "o 404 não leva ao site");
   }, { loggedIn: false });
+
+  // ---------- Assinatura do Pro (a API de cobrança é simulada aqui; o Asaas nunca é chamado) ----------
+  const responderJson = (route, status, corpo) =>
+    route.fulfill({ status, contentType: "application/json", body: JSON.stringify(corpo) });
+  const assinar = (page) => page.getByRole("button", { name: /^Assinar por/ });
+
+  // 21. CPF com dígito errado: avisa no campo e não chama a cobrança
+  await caso("assinatura: CPF errado avisa sem chamar a cobrança", async (page, state, context) => {
+    let chamou = false;
+    await context.route("**/api/checkout-asaas", (r) => { chamou = true; return responderJson(r, 500, {}); });
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByLabel("CPF").fill("12345678900");
+    await assinar(page).click();
+    await page.getByText("Confira o CPF: os números não batem.").waitFor();
+    esperar(!chamou, "a cobrança foi chamada com CPF errado");
+  });
+
+  // 22. Pix: manda nome, e-mail e CPF da conta com o token e abre a cobrança do Asaas
+  await caso("assinatura: Pix abre a cobrança do Asaas", async (page, state, context) => {
+    let pedido = null;
+    await context.route("**/api/checkout-asaas", (r) => {
+      pedido = { corpo: r.request().postDataJSON(), auth: r.request().headers().authorization || "" };
+      state.plan.status = "pending";
+      return responderJson(r, 200, { invoiceUrl: "https://sandbox.asaas.com/i/cobranca-teste" });
+    });
+    await context.route("https://sandbox.asaas.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Cobrança de teste</title><h1>Cobrança de teste</h1>" }));
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByLabel("CPF").fill("12345678909");
+    await assinar(page).click();
+    await page.waitForURL("https://sandbox.asaas.com/i/cobranca-teste");
+    esperar(pedido?.corpo.paymentMethod === "PIX", "a forma padrão não foi Pix");
+    esperar(pedido.corpo.cpf === "123.456.789-09", `CPF enviado errado: ${pedido.corpo.cpf}`);
+    esperar(pedido.corpo.name === "Carlos Teste" && pedido.corpo.email === "eletricista.teste@exemplo.test", "nome e e-mail não vieram da conta");
+    esperar(/^Bearer \S+\.\S+\.\S+$/.test(pedido.auth), "a cobrança foi pedida sem o token do usuário");
+  });
+
+  // 23. Cartão com erro do servidor: mostra o motivo e continua na página
+  await caso("assinatura: cartão com erro mostra o motivo", async (page, state, context) => {
+    let corpo = null;
+    await context.route("**/api/checkout-asaas", (r) => {
+      corpo = r.request().postDataJSON();
+      return responderJson(r, 500, { error: "Erro ao processar pagamento. Tente novamente." });
+    });
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByRole("radio", { name: "Cartão de crédito" }).check({ force: true });
+    await page.getByLabel("CPF").fill("12345678909");
+    await assinar(page).click();
+    await page.getByText("Erro ao processar pagamento. Tente novamente.").first().waitFor();
+    esperar(corpo?.paymentMethod === "CREDIT_CARD", "o cartão não foi enviado como CREDIT_CARD");
+    await assinar(page).waitFor();
+    esperar(new URL(page.url()).pathname === "/app/subscription", "saiu da página mesmo com erro");
+  });
+
+  // 24. Link de pagamento fora do Asaas é recusado (proteção contra redirecionamento)
+  await caso("assinatura: link fora do Asaas é recusado", async (page, state, context) => {
+    let saiu = false;
+    await context.route("**/api/checkout-asaas", (r) => responderJson(r, 200, { invoiceUrl: "https://pagamento-falso.example/cobranca" }));
+    await context.route("https://pagamento-falso.example/**", (r) => { saiu = true; return r.abort(); });
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByLabel("CPF").fill("12345678909");
+    await assinar(page).click();
+    await page.getByText("Link de pagamento inválido.").first().waitFor();
+    esperar(!saiu, "o app abriu um link de pagamento que não é do Asaas");
+  });
+
+  // 25. Pagamento pendente: aviso na tela e o Pro aparece ao atualizar
+  await caso("assinatura: pendente vira Pro ao atualizar", async (page, state) => {
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByText(/^Pagamento em processamento/).waitFor();
+    Object.assign(state.plan, PLANO_PRO);
+    await page.getByRole("button", { name: "Atualizar" }).click();
+    await page.getByRole("heading", { name: "Orçamentos ilimitados, sem selo" }).waitFor();
+    await page.getByText("Pro ativo", { exact: true }).first().waitFor();
+  }, { setup: (s) => Object.assign(s.plan, PLANO_PENDENTE) });
+
+  // 26. Cancelar o Pro: confirma antes, chama a API uma vez e mostra até quando vale
+  await caso("assinatura: cancelar o Pro pede confirmação", async (page, state, context) => {
+    let chamadas = 0;
+    await context.route("**/api/cancel-subscription", (r) => {
+      chamadas++;
+      state.plan.status = "canceling";
+      return responderJson(r, 200, { success: true, message: "Assinatura cancelada. O Pro vale até o fim do período pago." });
+    });
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByRole("button", { name: "Cancelar assinatura" }).click();
+    const alerta = page.getByRole("alertdialog");
+    await alerta.waitFor();
+    esperar(chamadas === 0, "cancelou antes da confirmação");
+    await alerta.getByRole("button", { name: "Cancelar assinatura" }).click();
+    await page.getByText("Pro até o fim do período", { exact: true }).waitFor();
+    await page.getByText("Assinatura cancelada. O Pro vale até o fim do período pago.").first().waitFor();
+    esperar(chamadas === 1, `a API de cancelamento foi chamada ${chamadas} vezes`);
+    esperar(!(await page.getByRole("button", { name: "Cancelar assinatura" }).count()), "o botão de cancelar continuou na tela");
+  }, { setup: (s) => Object.assign(s.plan, PLANO_PRO) });
+
+  // 27. Sino: notificação nova chega pelo tempo real sem recarregar a página
+  await caso("sino: notificação nova chega na hora", async (page, state, context) => {
+    const realtime = await installRealtimeMock(context);
+    await page.goto(`${BASE}/app`);
+    await page.getByRole("button", { name: "Notificações, 1 não lida" }).waitFor();
+    for (let i = 0; i < 50 && !realtime.inscritos("notifications"); i++) await page.waitForTimeout(100);
+    esperar(realtime.inscritos("notifications") > 0, "o sino não se inscreveu no tempo real");
+    realtime.inserir("notifications", {
+      id: "n3", user_id: USER_ID, type: "budget_accepted", message: "Mariana Couto aceitou o orçamento #7",
+      budget_id: state.budgets[0].id, read: false, created_at: new Date().toISOString(),
+    });
+    const sino = page.getByRole("button", { name: "Notificações, 2 não lidas" });
+    await sino.waitFor();
+    await sino.click();
+    await page.getByText("Mariana Couto aceitou o orçamento #7").waitFor();
+  });
+
+  // 28. Senha nova (link do e-mail): regras na tela e salvar leva ao app
+  await caso("senha nova: regras e salvar leva ao app", async (page, state, context) => {
+    let senhaEnviada = null;
+    await context.route("http://127.0.0.1:54321/auth/v1/user", (r) => {
+      if (r.request().method() === "PUT") senhaEnviada = r.request().postDataJSON()?.password ?? null;
+      return r.fallback();
+    });
+    await page.goto(`${BASE}/update-password`);
+    const senha = page.getByLabel("Senha nova", { exact: true });
+    const repetir = page.getByLabel("Repita a senha nova");
+    const salvar = page.getByRole("button", { name: "Salvar senha nova" });
+    await senha.fill("curta1");
+    await page.getByText("Use pelo menos 8 caracteres e 1 número.").waitFor();
+    esperar(await salvar.isDisabled(), "salvar ficou ativo com senha fraca");
+    await senha.fill("senhadeteste12");
+    await repetir.fill("senhadeteste13");
+    await page.getByText("As duas senhas estão diferentes.").waitFor();
+    esperar(await salvar.isDisabled(), "salvar ficou ativo com senhas diferentes");
+    await repetir.fill("senhadeteste12");
+    await salvar.click();
+    await page.waitForURL(/\/app$/);
+    esperar(senhaEnviada === "senhadeteste12", "a senha nova não foi enviada ao Supabase");
+  });
 } finally {
   await browser.close();
 }
