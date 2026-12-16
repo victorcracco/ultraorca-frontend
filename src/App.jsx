@@ -19,15 +19,16 @@ function Carregando({ texto = "Carregando…" }) {
 // Páginas Públicas
 import LandingPage from "./pages/LandingPage";
 import LandingPageAds from "./pages/LandingPageAds";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword";
-import UpdatePassword from "./pages/UpdatePassword";
 
 // --- LAZY LOADING: cada página baixa só quando é aberta ---
 // A moldura do app (menu, sino, barra de baixo) também: quem abre a landing não baixa nada disso.
 const Layout = React.lazy(() => import("./components/Layout"));
 const MobileNav = React.lazy(() => import("./components/MobileNav"));
+// Telas de conta também: o reCAPTCHA e as regras de senha não pesam na landing
+const Login = React.lazy(() => import("./pages/Login"));
+const Register = React.lazy(() => import("./pages/Register"));
+const ForgotPassword = React.lazy(() => import("./pages/ForgotPassword"));
+const UpdatePassword = React.lazy(() => import("./pages/UpdatePassword"));
 const Terms = React.lazy(() => import("./pages/legal/Terms"));
 const Privacy = React.lazy(() => import("./pages/legal/Privacy"));
 const PublicBudget = React.lazy(() => import("./pages/PublicBudget"));
