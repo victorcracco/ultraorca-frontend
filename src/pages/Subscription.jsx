@@ -2,6 +2,11 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
 import { useToast } from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
+import { Check, QrCode, CreditCard, Lock, RefreshCw, Clock3 } from "lucide-react";
+import Header from "../components/Header";
+import Button from "../components/Button";
+import Input from "../components/Input";
+import { cx } from "../utils/cx";
 import { getMyPlan, FREE_MONTHLY_LIMIT, PRO_PRICE } from "../services/budgetService";
 
 const PRICE_LABEL = PRO_PRICE.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -89,7 +94,7 @@ export default function Subscription() {
   const handleCheckout = async (e) => {
     e.preventDefault();
     if (!validateCPF(form.cpf)) {
-      setCpfError("CPF inválido.");
+      setCpfError("Confira o CPF: os números não batem.");
       return;
     }
     setCpfError("");
@@ -131,9 +136,10 @@ export default function Subscription() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[60vh]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-        <p className="text-gray-500 font-medium">Carregando seu plano...</p>
+      <div className="space-y-4" role="status" aria-label="Carregando seu plano">
+        <div className="skeleton h-10 w-48 rounded-field" />
+        <div className="skeleton h-28 rounded-sheet" />
+        <div className="skeleton h-64 rounded-sheet" />
       </div>
     );
   }
@@ -145,7 +151,7 @@ export default function Subscription() {
   if (plan?.is_pro) {
     const isCanceling = plan.status === "canceling";
     return (
-      <div className="max-w-2xl mx-auto p-6 pb-24">
+      <div className="max-w-2xl space-y-5">
         <ConfirmModal
           open={confirmCancel}
           message="Cancelar o Pro? Você continua com o Pro até o fim do período já pago e depois volta para o plano grátis."
@@ -154,119 +160,188 @@ export default function Subscription() {
           onConfirm={handleCancel}
           onCancel={() => setConfirmCancel(false)}
         />
-        <h1 className="text-3xl font-bold text-gray-800 mb-6">Seu plano</h1>
-        <div className="bg-white border-2 border-green-500 rounded-2xl p-8 shadow-sm">
-          <span className="inline-block bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full mb-4">PRO ATIVO</span>
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Orçamentos ilimitados, sem selo</h2>
-          <p className="text-gray-600 mb-6">
+        <Header title="Seu plano" />
+        <section className="panel border-[1.5px] border-ink p-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-caption font-bold text-surface">
+            <Check size={16} strokeWidth={3} aria-hidden="true" />
+            {isCanceling ? "Pro até o fim do período" : "Pro ativo"}
+          </span>
+          <h2 className="mt-4 text-heading text-ink">Orçamentos ilimitados, sem selo</h2>
+          <p className="mt-2 text-body text-ink-soft">
             {isCanceling
               ? `Assinatura cancelada. O Pro vale${periodEnd ? ` até ${periodEnd}` : " até o fim do período pago"}.`
               : `Plano Pro por ${PRICE_LABEL}/mês.${periodEnd ? ` Próxima renovação até ${periodEnd}.` : ""}`}
           </p>
-          <ul className="space-y-2 mb-8">
-            {PRO_FEATURES.map((f) => (
-              <li key={f} className="flex gap-2 text-gray-700"><span className="text-green-600 font-bold">✓</span>{f}</li>
-            ))}
-          </ul>
+          <Vantagens itens={PRO_FEATURES} className="mt-5" />
           {!isCanceling && (
-            <button
-              onClick={() => setConfirmCancel(true)}
-              disabled={canceling}
-              className="text-sm text-red-500 hover:text-red-700 underline disabled:opacity-50"
-            >
-              {canceling ? "Cancelando..." : "Cancelar assinatura"}
-            </button>
+            <div className="mt-6 border-t border-line pt-4">
+              <Button variant="ghost-danger" size="sm" loading={canceling} onClick={() => setConfirmCancel(true)}>
+                {canceling ? "Cancelando…" : "Cancelar assinatura"}
+              </Button>
+            </div>
           )}
-        </div>
+        </section>
       </div>
     );
   }
 
   // ----- GRÁTIS -----
+  const noLimite = used >= FREE_MONTHLY_LIMIT;
   return (
-    <div className="max-w-4xl mx-auto p-6 pb-24">
-      <h1 className="text-3xl font-bold text-gray-800 mb-2">Seu plano</h1>
-      <p className="text-gray-500 mb-8">Você está no plano grátis.</p>
+    <div className="space-y-6">
+      <Header title="Seu plano" description="Você está no plano grátis." />
 
-      <div className="bg-white border border-gray-200 rounded-2xl p-6 mb-8">
-        <div className="flex justify-between text-sm font-medium text-gray-700 mb-2">
-          <span>Orçamentos novos este mês</span>
-          <span>{used} de {FREE_MONTHLY_LIMIT}</span>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <div className="space-y-6">
+          {/* Uso do mês */}
+          <section aria-labelledby="titulo-uso" className="panel p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="titulo-uso" className="text-label text-ink">Orçamentos novos este mês</h2>
+              <p className="num text-title font-bold text-ink">
+                {used} de {FREE_MONTHLY_LIMIT}
+              </p>
+            </div>
+            <div
+              className="mt-3 h-3 overflow-hidden rounded-full bg-canvas-deep"
+              role="progressbar"
+              aria-labelledby="titulo-uso"
+              aria-valuemin={0}
+              aria-valuemax={FREE_MONTHLY_LIMIT}
+              aria-valuenow={used}
+              aria-valuetext={`${used} de ${FREE_MONTHLY_LIMIT}`}
+            >
+              <div
+                className={cx("h-full rounded-full", noLimite ? "bg-warning" : "bg-accent")}
+                style={{ width: `${(used / FREE_MONTHLY_LIMIT) * 100}%` }}
+              />
+            </div>
+            <p className="mt-2 text-caption text-ink-soft">
+              {noLimite ? "Você usou todos deste mês. " : ""}A contagem volta a zero no dia 1º de cada mês.
+            </p>
+          </section>
+
+          {plan?.status === "pending" && (
+            <div role="status" className="flex flex-wrap items-start gap-3 rounded-control bg-warning-soft p-4 text-warning-ink">
+              <Clock3 size={22} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <p className="min-w-0 flex-1 text-body">
+                Pagamento em processamento. Assim que o Asaas confirmar (no Pix leva poucos minutos), o Pro é liberado aqui sozinho.
+              </p>
+              <Button variant="secondary" size="sm" icon={RefreshCw} onClick={refresh}>
+                Atualizar
+              </Button>
+            </div>
+          )}
+
+          {/* Planos */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <section aria-labelledby="titulo-gratis" className="panel p-5">
+              <h2 id="titulo-gratis" className="text-title text-ink">Grátis</h2>
+              <p className="num mt-1 text-amount font-bold text-ink">R$ 0</p>
+              <Vantagens itens={FREE_FEATURES} suave className="mt-4" />
+            </section>
+            <section aria-labelledby="titulo-pro" className="panel relative border-[1.5px] border-ink p-5">
+              <span className="absolute -top-3 left-5 rounded-full bg-ink px-3 py-0.5 text-caption font-bold text-surface">
+                Recomendado
+              </span>
+              <h2 id="titulo-pro" className="text-title text-ink">Pro</h2>
+              <p className="mt-1 text-ink">
+                <span className="num text-amount font-bold">{PRICE_LABEL}</span>
+                <span className="text-body text-ink-soft">/mês</span>
+              </p>
+              <Vantagens itens={PRO_FEATURES} className="mt-4" />
+            </section>
+          </div>
         </div>
-        <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full ${used >= FREE_MONTHLY_LIMIT ? "bg-orange-500" : "bg-blue-500"}`}
-            style={{ width: `${(used / FREE_MONTHLY_LIMIT) * 100}%` }}
+
+        {/* Assinar */}
+        <form onSubmit={handleCheckout} aria-labelledby="titulo-assinar" className="panel space-y-4 p-5 lg:sticky lg:top-6">
+          <h2 id="titulo-assinar" className="text-title text-ink">Assinar o Pro</h2>
+          <Input
+            label="Nome completo"
+            required
+            minLength={3}
+            autoComplete="name"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
-        </div>
-        <p className="text-xs text-gray-400 mt-2">A contagem volta a zero no dia 1º de cada mês.</p>
+          <Input
+            label="CPF"
+            required
+            inputMode="numeric"
+            autoComplete="off"
+            inputClassName="num"
+            placeholder="000.000.000-00"
+            error={cpfError || undefined}
+            value={form.cpf}
+            onChange={(e) => setForm({ ...form, cpf: formatCPF(e.target.value) })}
+          />
+          <Input
+            label="E-mail"
+            required
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
+          <fieldset>
+            <legend className="mb-2 text-label text-ink">Forma de pagamento</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                ["PIX", "Pix", QrCode],
+                ["CREDIT_CARD", "Cartão de crédito", CreditCard],
+              ].map((opcao) => {
+                const [value, label, Icone] = opcao;
+                const marcado = form.method === value;
+                return (
+                  <label
+                    key={value}
+                    className={cx(
+                      "flex min-h-control cursor-pointer items-center justify-center gap-2 rounded-control border-[1.5px] px-3 text-center text-label transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink",
+                      marcado ? "border-ink bg-ink text-surface" : "border-line-strong text-ink hover:border-ink"
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="forma-pagamento"
+                      value={value}
+                      checked={marcado}
+                      onChange={() => setForm({ ...form, method: value })}
+                      className="sr-only"
+                    />
+                    <Icone size={20} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+                    {label}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          <Button type="submit" size="lg" block loading={paying}>
+            {paying ? "Abrindo o pagamento…" : `Assinar por ${PRICE_LABEL}/mês`}
+          </Button>
+          <p className="flex items-start justify-center gap-1.5 text-center text-caption text-ink-soft">
+            <Lock size={16} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0" />
+            Pagamento processado pelo Asaas. Cobrança mensal; cancele quando quiser por esta página.
+          </p>
+        </form>
       </div>
-
-      {plan?.status === "pending" && (
-        <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-xl p-4 mb-8 text-sm">
-          Pagamento em processamento. Assim que o Asaas confirmar (no Pix leva poucos minutos), o Pro é liberado aqui automaticamente.
-          <button onClick={refresh} className="ml-2 font-bold underline">Atualizar</button>
-        </div>
-      )}
-
-      <div className="grid md:grid-cols-2 gap-6 mb-10">
-        <div className="bg-white border border-gray-200 rounded-2xl p-6">
-          <h3 className="text-lg font-bold text-gray-700 mb-1">Grátis</h3>
-          <p className="text-3xl font-extrabold text-gray-900 mb-4">R$ 0</p>
-          <ul className="space-y-2 text-sm text-gray-600">
-            {FREE_FEATURES.map((f) => <li key={f} className="flex gap-2"><span className="text-gray-400">✓</span>{f}</li>)}
-          </ul>
-        </div>
-        <div className="bg-white border-2 border-green-500 rounded-2xl p-6 shadow-lg relative">
-          <span className="absolute -top-3 left-6 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full">RECOMENDADO</span>
-          <h3 className="text-lg font-bold text-green-700 mb-1">Pro</h3>
-          <p className="text-3xl font-extrabold text-gray-900 mb-4">{PRICE_LABEL}<span className="text-base font-medium text-gray-500">/mês</span></p>
-          <ul className="space-y-2 text-sm text-gray-700">
-            {PRO_FEATURES.map((f) => <li key={f} className="flex gap-2"><span className="text-green-600 font-bold">✓</span>{f}</li>)}
-          </ul>
-        </div>
-      </div>
-
-      <form onSubmit={handleCheckout} className="bg-white border border-gray-200 rounded-2xl p-6 max-w-xl mx-auto space-y-4">
-        <h3 className="text-lg font-bold text-gray-800">Assinar o Pro</h3>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Nome completo</label>
-          <input required minLength={3} className="w-full p-2.5 border border-gray-300 rounded-lg" value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        </div>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">CPF</label>
-            <input required inputMode="numeric" className={`w-full p-2.5 border rounded-lg ${cpfError ? "border-red-400" : "border-gray-300"}`}
-              value={form.cpf} placeholder="000.000.000-00"
-              onChange={(e) => setForm({ ...form, cpf: formatCPF(e.target.value) })} />
-            {cpfError && <p className="text-xs text-red-500 mt-1">{cpfError}</p>}
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">E-mail</label>
-            <input required type="email" className="w-full p-2.5 border border-gray-300 rounded-lg" value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </div>
-        </div>
-        <div>
-          <span className="block text-sm font-medium text-gray-700 mb-2">Forma de pagamento</span>
-          <div className="grid grid-cols-2 gap-3">
-            {[["PIX", "Pix"], ["CREDIT_CARD", "Cartão de crédito"]].map(([value, label]) => (
-              <button type="button" key={value} onClick={() => setForm({ ...form, method: value })}
-                className={`p-3 rounded-lg border-2 font-bold text-sm ${form.method === value ? "border-green-500 bg-green-50 text-green-700" : "border-gray-200 text-gray-600"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <button type="submit" disabled={paying}
-          className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow disabled:opacity-60">
-          {paying ? "Abrindo pagamento..." : `Assinar por ${PRICE_LABEL}/mês`}
-        </button>
-        <p className="text-xs text-gray-400 text-center">
-          Pagamento processado pelo Asaas. Cobrança mensal; cancele quando quiser pela própria página.
-        </p>
-      </form>
     </div>
+  );
+}
+
+function Vantagens({ itens, suave, className }) {
+  return (
+    <ul className={cx("space-y-2", className)}>
+      {itens.map((f) => (
+        <li key={f} className="flex gap-2.5 text-body text-ink">
+          <Check
+            size={20}
+            strokeWidth={2.5}
+            aria-hidden="true"
+            className={cx("mt-0.5 shrink-0", suave ? "text-ink-soft" : "text-accent")}
+          />
+          <span className={suave ? "text-ink-soft" : undefined}>{f}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
