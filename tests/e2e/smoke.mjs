@@ -277,6 +277,39 @@ try {
     const corpo = (await pedido).postDataJSON();
     esperar(corpo.data?.company_name === "Teste Elétrica" && corpo.data?.whatsapp, "os dados da empresa não foram no cadastro");
   }, { loggedIn: false });
+
+  // 18. Landing: título, as duas ações, âncora e Dúvidas abrindo sem JavaScript extra
+  await caso("landing: herói, ações e dúvidas", async (page) => {
+    await page.goto(`${BASE}/`);
+    await page.getByRole("heading", { level: 1, name: "Orçamentos para prestador de serviço" }).waitFor();
+    const criar = page.getByRole("main").getByRole("link", { name: "Criar conta grátis" }).first();
+    esperar((await criar.getAttribute("href")) === "/register", "o botão principal não leva ao cadastro");
+    esperar((await page.getByRole("link", { name: "Entrar" }).getAttribute("href")) === "/login", "Entrar não leva ao login");
+    esperar(!(await page.getByText("Suporte", { exact: true }).count()), "o botão flutuante de suporte apareceu na landing");
+    await page.getByRole("link", { name: "Ver como funciona" }).click();
+    await page.getByRole("heading", { name: "Como o orçamento chega ao cliente" }).waitFor();
+    const pergunta = page.getByText("O cliente precisa instalar alguma coisa?");
+    await pergunta.click();
+    await page.getByText("Não. Ele abre o link que chegou no WhatsApp").waitFor();
+    await criar.click();
+    await page.waitForURL(/\/register$/);
+    await page.getByRole("button", { name: "Criar minha conta" }).waitFor();
+  }, { loggedIn: false });
+
+  // 19. Página dos anúncios: uma ação só e sem menu de seções
+  await caso("comecar: uma ação só", async (page) => {
+    await page.goto(`${BASE}/comecar`);
+    await page.getByRole("heading", { level: 1, name: "Orçamento com sua logo, pelo celular" }).waitFor();
+    esperar(!(await page.getByRole("navigation", { name: "Seções da página" }).count()), "a página de anúncios mostrou o menu");
+    esperar(!(await page.getByRole("link", { name: "Ver como funciona" }).count()), "a página de anúncios tem uma segunda ação no herói");
+  }, { loggedIn: false });
+
+  // 20. Endereço que não existe: página 404 com os dois caminhos
+  await caso("404: dois caminhos", async (page) => {
+    await page.goto(`${BASE}/pagina-que-nao-existe`);
+    await page.getByRole("heading", { name: "Página não encontrada" }).waitFor();
+    esperar((await page.getByRole("link", { name: "Ir para o site" }).getAttribute("href")) === "/", "o 404 não leva ao site");
+  }, { loggedIn: false });
 } finally {
   await browser.close();
 }

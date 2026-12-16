@@ -13,6 +13,9 @@ export default function SupportButton() {
   // Dentro do app o suporte mora no menu (trilho no desktop, gaveta no celular).
   if (pathname.startsWith("/app")) return null;
 
+  // Nas landings o suporte está nas Dúvidas e no rodapé; o botão flutuante cobria o texto no celular.
+  if (pathname === "/" || pathname === "/comecar") return null;
+
   return (
     <a
       href={linkSuporte()}

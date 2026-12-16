@@ -34,7 +34,8 @@ try {
     page.on("pageerror", (e) => erros.push(e.message));
     page.on("console", (m) => m.type() === "error" && erros.push(m.text()));
     await page.goto(`${BASE}${rota}`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(tour ? 1500 : 500);
+    const espera = Number(flags.find((x) => x.startsWith("--wait="))?.slice(7) || 0);
+    await page.waitForTimeout(espera || (tour ? 1500 : 500));
     // --click=@Nome clica no botão com esse nome acessível; --click=texto clica no texto
     if (clique) {
       for (const alvo of clique.split("|")) {

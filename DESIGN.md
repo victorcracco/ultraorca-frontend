@@ -6,7 +6,7 @@ colors:
   balcao: "#e8ecea"
   balcao-fundo: "#dde3e0"
   tinta: "#0f1b17"
-  tinta-suave: "#46524d"
+  tinta-suave: "#3f4a46"
   fio: "#c4cdc9"
   fio-forte: "#738079"
   verde-nota: "#0a6b47"
@@ -152,7 +152,7 @@ Paleta contida: tinta e papel sobre o balcão; as cores fortes aparecem só para
 
 ### Neutral
 - **Tinta** (#0f1b17): texto principal, ícones, barra do app, botão secundário.
-- **Tinta suave** (#46524d): texto secundário (8,2:1 no papel; 6,8:1 no balcão).
+- **Tinta suave** (#3f4a46): texto secundário (9,2:1 no papel; 7,7:1 no balcão; 7,1:1 na faixa funda). Escurecida de #46524d para passar de 7:1 em todo fundo claro.
 - **Papel** (#ffffff): folhas, campos, documento.
 - **Balcão** (#e8ecea): fundo do app. **Balcão fundo** (#dde3e0): faixas neutras e áreas afundadas.
 - **Fio** (#c4cdc9): tracejados e divisórias, só decorativos. **Fio forte** (#738079): borda de campo (4,1:1 no papel).

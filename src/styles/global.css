@@ -12,7 +12,7 @@
     --c-canvas: 232 236 234;       /* Balcão #e8ecea */
     --c-canvas-deep: 221 227 224;  /* #dde3e0: faixas neutras, área afundada */
     --c-ink: 15 27 23;             /* Tinta #0f1b17 */
-    --c-ink-soft: 70 82 77;        /* #46524d: texto secundário (8,2:1 no papel) */
+    --c-ink-soft: 63 74 70;        /* #3f4a46: texto secundário (9,2:1 no papel, 7,7:1 no balcão) */
     --c-line: 196 205 201;         /* #c4cdc9: fios decorativos */
     --c-line-strong: 115 128 121;  /* #738079: borda de campo (4,1:1 no papel) */
     --c-accent: 10 107 71;         /* Verde-nota #0a6b47 */
@@ -131,7 +131,35 @@
 .animate-sheet-up { animation: sheet-up 250ms var(--ease-out); }
 .animate-fade-in  { animation: fade-in 150ms ease-out; }
 
+/* Site (landing): o herói entra uma vez ao carregar, em cascata (--i = ordem).
+   Só CSS, então funciona também na página pré-renderizada, antes do JavaScript. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+.enter { animation: rise 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+
+/* O orçamento do herói passa de Aguardando a Aceito uma vez, depois da entrada */
+@keyframes swap-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes swap-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: none; }
+}
+.swap-out { animation: swap-out 200ms ease-out 1.9s both; }
+.swap-in  { animation: swap-in 320ms var(--ease-out) 2s both; }
+
+/* A janela do herói se desfaz no pé da primeira tela */
+.fade-foot {
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
+          mask-image: linear-gradient(to bottom, #000 72%, transparent);
+}
+
+/* Frase do fim: as letras se montam enquanto ela sobe (script só em tela >= 640 px) */
+.la.is-live { overflow-x: clip; }
+.la.is-live [data-letter] { display: inline-block; will-change: transform, opacity; }
+
 @media (prefers-reduced-motion: reduce) {
+  .enter, .swap-out, .swap-in { animation-delay: 0ms !important; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;

@@ -34,6 +34,11 @@ export default {
         display: ["1.875rem", { lineHeight: "1.15", fontWeight: "800" }], // 30
         amount: ["1.75rem", { lineHeight: "1.1", fontWeight: "700" }], // 28, valores
         "amount-lg": ["2.125rem", { lineHeight: "1.05", fontWeight: "700" }], // 34, total do documento
+        // Só no site (landing): crescem com a tela, de 390 a 1440 px
+        lead: ["clamp(1.125rem, 1rem + 0.4vw, 1.3125rem)", { lineHeight: "1.5" }], // 18 a 21
+        section: ["clamp(2rem, 1.4rem + 2vw, 3rem)", { lineHeight: "1.08", fontWeight: "800", letterSpacing: "-0.02em" }], // 32 a 48
+        hero: ["clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem)", { lineHeight: "1.02", fontWeight: "800", letterSpacing: "-0.025em" }], // 40 a 72
+        statement: ["clamp(3rem, 1rem + 9.5vw, 10rem)", { lineHeight: "0.98", fontWeight: "800", letterSpacing: "-0.04em" }], // 48 a 160
       },
       // Hierarquia de raio: quanto maior e mais "papel", menor o raio.
       borderRadius: {
