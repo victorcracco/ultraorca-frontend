@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   Check,
   ChevronDown,
   Download,
@@ -107,7 +106,6 @@ export function SiteHeader({ minimal = false }) {
           <Button
             to="/register"
             size="sm"
-            iconRight={ArrowRight}
             className={minimal ? undefined : "hidden sm:inline-flex"}
           >
             {ACAO}
@@ -347,7 +345,7 @@ export function Hero({ title, lead, comoFunciona = true }) {
             className="enter mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row"
             style={{ "--i": 3 }}
           >
-            <Button to="/register" size="lg" iconRight={ArrowRight}>
+            <Button to="/register" size="lg">
               {ACAO}
             </Button>
             {comoFunciona && (
@@ -811,7 +809,6 @@ export function PricingSection() {
               to="/register"
               size="lg"
               block
-              iconRight={ArrowRight}
               className="mt-8"
             >
               {ACAO}
@@ -1051,7 +1048,7 @@ export function ClosingFooter({ source = "rodape" }) {
           mesmo.
         </p>
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-          <Button to="/register" size="lg" iconRight={ArrowRight}>
+          <Button to="/register" size="lg">
             {ACAO}
           </Button>
           <p className="text-body text-ink-soft">{FATO}.</p>
