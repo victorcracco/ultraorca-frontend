@@ -1,6 +1,19 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Plus, Trash2, Package, Wrench } from "lucide-react";
 import { supabase } from "../services/supabase";
+import { useToast } from "../components/Toast";
+import ConfirmModal from "../components/ConfirmModal";
+import Header from "../components/Header";
+import Button, { IconButton } from "../components/Button";
+import Input from "../components/Input";
+import EmptyState from "../components/EmptyState";
+import { money } from "../utils/format";
+import { cx } from "../utils/cx";
+
+const TIPOS = [
+  { valor: "service", nome: "Serviço", icon: Wrench },
+  { valor: "product", nome: "Produto", icon: Package },
+];
 
 /**
  * C1 FIX: Produtos agora são salvos no Supabase (tabela `products`),
@@ -21,6 +34,7 @@ import { supabase } from "../services/supabase";
  *   FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
  */
 export default function Products() {
+  const toast = useToast();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -28,7 +42,7 @@ export default function Products() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [type, setType] = useState("service");
-  const [feedback, setFeedback] = useState({ msg: "", type: "success" });
+  const [confirmDelete, setConfirmDelete] = useState(null); // { id, nome } ou { bulk: true }
 
   // Seleção em massa
   const [selectedIds, setSelectedIds] = useState([]);
@@ -56,8 +70,8 @@ export default function Products() {
   }, [loadProducts]);
 
   const showFeedback = (msg, type = "success") => {
-    setFeedback({ msg, type });
-    setTimeout(() => setFeedback({ msg: "", type: "success" }), 3000);
+    if (type === "error") toast.error(msg);
+    else toast.success(msg);
   };
 
   // --- ADD ---
@@ -67,7 +81,7 @@ export default function Products() {
 
     const numericPrice = parseFloat(price);
     if (isNaN(numericPrice) || numericPrice < 0) {
-      showFeedback("Informe um valor válido.", "error");
+      showFeedback("Confira o valor: use só números, como 150 ou 150,50.", "error");
       return;
     }
 
@@ -83,13 +97,13 @@ export default function Products() {
       .single();
 
     if (error) {
-      showFeedback("Erro ao salvar item. Tente novamente.", "error");
+      showFeedback("Não deu para salvar o item. Tente de novo.", "error");
     } else {
       setProducts((prev) => [data, ...prev]);
       setName("");
       setPrice("");
       setType("service");
-      showFeedback("Item adicionado com sucesso!");
+      showFeedback("Item adicionado.");
     }
     setSaving(false);
   }
@@ -105,7 +119,7 @@ export default function Products() {
       setProducts((prev) => prev.filter((p) => p.id !== id));
       setSelectedIds((prev) => prev.filter((sid) => sid !== id));
     } else {
-      showFeedback("Erro ao excluir item.", "error");
+      showFeedback("Não deu para excluir o item. Tente de novo.", "error");
     }
   }
 
@@ -121,8 +135,6 @@ export default function Products() {
   };
 
   const handleBulkDelete = async () => {
-    if (!confirm(`Tem certeza que deseja apagar ${selectedIds.length} itens?`)) return;
-
     const { error } = await supabase
       .from("products")
       .delete()
@@ -133,224 +145,177 @@ export default function Products() {
       setSelectedIds([]);
       showFeedback(`${selectedIds.length} itens excluídos.`);
     } else {
-      showFeedback("Erro ao excluir itens.", "error");
+      showFeedback("Não deu para excluir os itens. Tente de novo.", "error");
     }
   };
 
+  // Exclusão sempre com confirmação (um item ou vários)
+  const executeDelete = async () => {
+    const alvo = confirmDelete;
+    setConfirmDelete(null);
+    if (alvo?.bulk) await handleBulkDelete();
+    else if (alvo?.id) await removeProduct(alvo.id);
+  };
+
+  const allSelected = products.length > 0 && selectedIds.length === products.length;
+
   return (
-    <div className="max-w-5xl mx-auto p-6 pb-24">
-      <div className="flex items-center gap-4 mb-8">
-        <Link to="/app" className="text-gray-500 hover:text-gray-700">
-          &larr; Voltar
-        </Link>
-        <h1 className="text-2xl font-bold text-gray-800">Catálogo</h1>
-      </div>
+    <div className="space-y-6">
+      <ConfirmModal
+        open={!!confirmDelete}
+        message={
+          confirmDelete?.bulk
+            ? `Excluir ${selectedIds.length} itens do catálogo? Os orçamentos já feitos não mudam.`
+            : `Excluir “${confirmDelete?.nome || "este item"}” do catálogo? Os orçamentos já feitos não mudam.`
+        }
+        confirmLabel="Excluir"
+        danger
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
 
-      {feedback.msg && (
-        <div
-          className={`px-4 py-3 rounded-lg shadow-sm text-sm font-semibold mb-6 flex items-center gap-2 ${feedback.type === "error"
-              ? "bg-red-100 text-red-700"
-              : "bg-green-100 text-green-700"
-            }`}
-        >
-          {feedback.type === "error" ? "⚠️" : "✅"} {feedback.msg}
-        </div>
-      )}
+      <Header
+        title="Produtos e serviços"
+        description="Cadastre o que você mais faz e vende. No orçamento, é só escolher da lista."
+      />
 
-      {/* Formulário de Cadastro */}
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
-        <h2 className="text-lg font-bold text-gray-700 mb-4 flex items-center gap-2">
-          <span className="bg-blue-100 text-blue-600 p-1.5 rounded-md">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-          </span>
-          Novo Item
-        </h2>
-
-        <form onSubmit={addProduct} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-          <div className="md:col-span-3">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setType("service")}
-                className={`flex-1 py-2.5 rounded-lg border flex justify-center items-center gap-2 transition-all ${type === "service"
-                    ? "bg-blue-50 border-blue-500 text-blue-700 ring-1 ring-blue-500"
-                    : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
-                  }`}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                <span className="text-xs font-bold">Serviço</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setType("product")}
-                className={`flex-1 py-2.5 rounded-lg border flex justify-center items-center gap-2 transition-all ${type === "product"
-                    ? "bg-orange-50 border-orange-500 text-orange-700 ring-1 ring-orange-500"
-                    : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
-                  }`}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-                <span className="text-xs font-bold">Produto</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="md:col-span-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
-            <input
-              className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-              placeholder="Nome do item..."
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div className="md:col-span-3">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Valor (R$)</label>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-              placeholder="0,00"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-semibold py-2.5 rounded-lg transition-colors shadow flex justify-center items-center h-[46px]"
-            >
-              {saving ? (
-                <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-              ) : "Salvar"}
-            </button>
-          </div>
-        </form>
-      </div>
-
-      {/* Barra de ação em massa */}
-      {selectedIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-6 z-50">
-          <div className="font-bold flex items-center gap-2">
-            <span className="bg-white text-gray-900 w-6 h-6 rounded-full flex items-center justify-center text-xs">
-              {selectedIds.length}
-            </span>
-            Selecionados
-          </div>
-          <div className="h-6 w-px bg-gray-700" />
-          <button onClick={handleBulkDelete} className="text-red-400 hover:text-red-300 font-bold flex items-center gap-2 transition">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-            Excluir
-          </button>
-          <button onClick={() => setSelectedIds([])} className="text-gray-400 hover:text-white">
-            Cancelar
-          </button>
-        </div>
-      )}
-
-      {/* Listagem */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        {loading ? (
-          <div className="p-12 text-center text-gray-400">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
-          </div>
-        ) : products.length === 0 ? (
-          <div className="p-12 text-center">
-            <div className="inline-block p-4 rounded-full bg-gray-100 text-gray-400 mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-              </svg>
-            </div>
-            <p className="text-gray-500 font-medium">Nenhum item cadastrado.</p>
-          </div>
-        ) : (
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 text-gray-600 text-sm uppercase font-semibold">
-              <tr>
-                <th className="p-4 pl-6 w-10">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 w-4 h-4 cursor-pointer"
-                    onChange={handleSelectAll}
-                    checked={products.length > 0 && selectedIds.length === products.length}
-                  />
-                </th>
-                <th className="p-4">Descrição</th>
-                <th className="p-4 text-right">Valor</th>
-                <th className="p-4 text-center w-24">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {products.map((product) => (
-                <tr
-                  key={product.id}
-                  className={`hover:bg-gray-50 transition-colors ${selectedIds.includes(product.id) ? "bg-blue-50" : ""
-                    }`}
+      {/* Adicionar */}
+      <form onSubmit={addProduct} aria-labelledby="titulo-novo-item" className="panel space-y-4 p-5">
+        <h2 id="titulo-novo-item" className="text-title text-ink">Adicionar item</h2>
+        <fieldset>
+          <legend className="mb-2 text-label text-ink">Tipo</legend>
+          <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+            {TIPOS.map((t) => {
+              const Icone = t.icon;
+              const marcado = type === t.valor;
+              return (
+                <label
+                  key={t.valor}
+                  className={cx(
+                    "flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-control border-[1.5px] px-3 text-label transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink",
+                    marcado ? "border-ink bg-ink text-surface" : "border-line-strong text-ink hover:border-ink"
+                  )}
                 >
-                  <td className="p-4 pl-6">
+                  <input
+                    type="radio"
+                    name="tipo-item"
+                    value={t.valor}
+                    checked={marcado}
+                    onChange={() => setType(t.valor)}
+                    className="sr-only"
+                  />
+                  <Icone size={20} strokeWidth={2} aria-hidden="true" />
+                  {t.nome}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem] lg:grid-cols-[minmax(0,1fr)_12rem_auto] lg:items-end">
+          <Input
+            label="Descrição"
+            required
+            placeholder={type === "product" ? "Ex: Disjuntor bipolar 40A" : "Ex: Instalação de chuveiro"}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Input
+            label="Valor"
+            prefix="R$"
+            type="number"
+            required
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            inputClassName="num"
+            placeholder="0,00"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+          <Button type="submit" icon={Plus} loading={saving} className="sm:col-span-2 lg:col-span-1">
+            {saving ? "Salvando…" : "Adicionar"}
+          </Button>
+        </div>
+      </form>
+
+      {/* Lista */}
+      {loading ? (
+        <div className="space-y-3" role="status" aria-label="Carregando o catálogo">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="skeleton h-16 rounded-control" />
+          ))}
+        </div>
+      ) : products.length === 0 ? (
+        <EmptyState icon={Package} title="Nenhum item cadastrado">
+          Adicione acima os serviços e produtos que você mais usa. Depois é só escolher na hora de criar o orçamento.
+        </EmptyState>
+      ) : (
+        <section aria-labelledby="titulo-catalogo" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="titulo-catalogo" className="text-title text-ink">
+              Seu catálogo <span className="num text-body font-normal text-ink-soft">({products.length})</span>
+            </h2>
+            <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-field px-2 text-label text-ink hover:bg-ink/5">
+              <input type="checkbox" className="h-5 w-5 cursor-pointer accent-ink" onChange={handleSelectAll} checked={allSelected} />
+              Selecionar todos
+            </label>
+          </div>
+
+          {selectedIds.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-control bg-ink py-2 pl-4 pr-2 text-surface on-dark">
+              <span className="num flex-1 text-label">
+                {selectedIds.length} selecionado{selectedIds.length !== 1 ? "s" : ""}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="min-h-touch rounded-field px-3 text-label underline underline-offset-4 hover:bg-surface/10"
+              >
+                Limpar seleção
+              </button>
+              <Button variant="danger" size="sm" icon={Trash2} onClick={() => setConfirmDelete({ bulk: true })}>
+                Excluir
+              </Button>
+            </div>
+          )}
+
+          <ul className="panel divide-y divide-line overflow-hidden">
+            {products.map((product) => {
+              const tipo = TIPOS.find((t) => t.valor === product.type) || TIPOS[0];
+              const Icone = tipo.icon;
+              const marcado = selectedIds.includes(product.id);
+              return (
+                <li key={product.id} className={cx("flex items-center gap-1 pr-1", marcado && "bg-canvas")}>
+                  <label className="grid h-full min-h-[4rem] w-12 shrink-0 cursor-pointer place-items-center has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-ink">
                     <input
                       type="checkbox"
-                      className="rounded border-gray-300 w-4 h-4 cursor-pointer"
-                      checked={selectedIds.includes(product.id)}
+                      className="h-5 w-5 cursor-pointer accent-ink"
+                      checked={marcado}
                       onChange={() => handleSelectOne(product.id)}
+                      aria-label={`Selecionar ${product.name}`}
                     />
-                  </td>
-                  <td className="p-4 font-medium text-gray-800 flex items-center gap-3">
-                    <span
-                      className={`p-1.5 rounded-md flex items-center justify-center ${product.type === "product"
-                          ? "bg-orange-100 text-orange-600"
-                          : "bg-blue-100 text-blue-600"
-                        }`}
-                    >
-                      {product.type === "product" ? (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                        </svg>
-                      ) : (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                      )}
-                    </span>
-                    {product.name}
-                  </td>
-                  <td className="p-4 text-right font-mono text-gray-600">
-                    {Number(product.price).toLocaleString("pt-BR", {
-                      style: "currency",
-                      currency: "BRL",
-                    })}
-                  </td>
-                  <td className="p-4 text-center">
-                    <button
-                      onClick={() => removeProduct(product.id)}
-                      className="text-gray-400 hover:text-red-600 transition-colors p-2 rounded-full hover:bg-red-50"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+                  </label>
+                  <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-field bg-canvas text-ink sm:grid" aria-hidden="true">
+                    <Icone size={20} strokeWidth={2} />
+                  </span>
+                  <span className="min-w-0 flex-1 px-2 py-2.5">
+                    <span className="block break-words text-body font-bold text-ink">{product.name}</span>
+                    <span className="block text-caption text-ink-soft">{tipo.nome}</span>
+                  </span>
+                  <span className="num shrink-0 px-1 text-body font-bold text-ink">{money(product.price)}</span>
+                  <IconButton
+                    icon={Trash2}
+                    label={`Excluir ${product.name}`}
+                    size={20}
+                    tone="danger"
+                    onClick={() => setConfirmDelete({ id: product.id, nome: product.name })}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -208,6 +208,25 @@ try {
     await page.getByRole("button", { name: "Baixar relatório do mês em PDF" }).click();
     esperar(/\.pdf$/i.test((await download).suggestedFilename()), "o relatório não saiu em PDF");
   });
+
+  await caso("produtos: adicionar e excluir com confirmação", async (page, state) => {
+    await page.goto(`${BASE}/app/products`, { waitUntil: "networkidle" });
+    const antes = state.products.length;
+    await page.getByRole("radio", { name: "Produto" }).check({ force: true });
+    await page.getByLabel("Descrição").fill("Lâmpada LED 9W");
+    await page.getByLabel("Valor").fill("12.5");
+    await page.getByRole("button", { name: "Adicionar" }).click();
+    await page.getByText("Lâmpada LED 9W").waitFor();
+    const novo = state.products.find((p) => p.name === "Lâmpada LED 9W");
+    esperar(novo && novo.type === "product" && Number(novo.price) === 12.5, "o item não foi salvo certo");
+    await page.getByRole("button", { name: "Excluir Lâmpada LED 9W" }).click();
+    const alerta = page.getByRole("alertdialog");
+    await alerta.waitFor();
+    esperar(state.products.length === antes + 1, "excluiu sem pedir confirmação");
+    await alerta.getByRole("button", { name: "Excluir" }).click();
+    await page.getByText("Lâmpada LED 9W").waitFor({ state: "detached" });
+    esperar(state.products.length === antes, "o item não foi excluído");
+  });
 } finally {
   await browser.close();
 }
