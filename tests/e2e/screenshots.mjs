@@ -28,6 +28,8 @@ async function openFirstBudget(page) {
     page.getByRole("button", { name: /ver detalhes|abrir orçamento/i }).first(),
     page.locator("button[title='Ver detalhes']:visible").first(),
     page.locator("button:visible", { hasText: /^\s*Ver\s*$/ }).first(),
+    // depois do redesenho: a linha inteira (celular) ou o nome do cliente (tabela) abre a folha
+    page.locator("main li button:visible, main tbody td button:visible").first(),
   ];
   for (const c of candidates) {
     if (await c.count() && await c.isVisible().catch(() => false)) { await c.click(); return; }
