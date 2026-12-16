@@ -61,6 +61,29 @@ typography:
     fontWeight: 700
     lineHeight: 1.05
     fontFeature: "tnum"
+  lead:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "clamp(1.125rem, 1rem + 0.4vw, 1.3125rem)"
+    fontWeight: 400
+    lineHeight: 1.5
+  section:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "clamp(2rem, 1.4rem + 2vw, 3rem)"
+    fontWeight: 800
+    lineHeight: 1.08
+    letterSpacing: "-0.02em"
+  hero:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem)"
+    fontWeight: 800
+    lineHeight: 1.02
+    letterSpacing: "-0.025em"
+  statement:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "clamp(3rem, 1rem + 9.5vw, 10rem)"
+    fontWeight: 800
+    lineHeight: 0.98
+    letterSpacing: "-0.04em"
 rounded:
   slip: "4px"
   field: "10px"
@@ -180,6 +203,17 @@ Escala fixa, sem tamanho fluido:
 | Caption | 400 | 14 px | dicas e metadados; o menor tamanho permitido |
 | Amount | mono 700 | 28 px | total na barra do polegar |
 | Amount-lg | mono 700 | 34 px | total do documento |
+
+**Só nas landings ("/" e "/comecar"), tamanhos fluidos** — o app continua na escala fixa acima:
+
+| Papel | Peso | Tamanho | Uso |
+|---|---|---|---|
+| Lead | 400 | 18–21 px | frase de apoio abaixo dos títulos |
+| Section | 800 | 32–48 px | título de cada seção |
+| Hero | 800 | 40–72 px | o h1 da primeira tela |
+| Statement | 800 | 48–160 px | a frase do fim ("Aceito pelo cliente.") |
+
+Preços dos planos usam Amount-lg, como os totais do app.
 
 **The Peso Antes de Tamanho Rule.** Para destacar, suba o peso ou inverta (texto claro em faixa escura) antes de criar um tamanho novo. Nenhum texto abaixo de 14 px.
 

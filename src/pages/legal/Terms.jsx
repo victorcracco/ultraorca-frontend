@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { TriangleAlert } from "lucide-react";
 
 export default function Terms() {
   const APP_NAME = "UltraOrça";
@@ -47,8 +48,11 @@ export default function Terms() {
             O usuário é inteiramente responsável pelos dados inseridos nos orçamentos.
             O {APP_NAME} não se responsabiliza por erros de digitação, cálculos incorretos inseridos manualmente ou acordos comerciais realizados entre o usuário e seus clientes.
           </p>
-          <p className="rounded-control border-l-4 border-warning bg-warning-soft p-4 text-body text-warning-ink">
-            <strong>Importante:</strong> Os documentos gerados são orçamentos comerciais e <strong>não substituem Nota Fiscal</strong> ou documentos tributários oficiais.
+          <p className="flex gap-3 rounded-control border border-warning/40 bg-warning-soft p-4 text-body text-warning-ink">
+            <TriangleAlert size={22} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <span>
+              <strong>Importante:</strong> Os documentos gerados são orçamentos comerciais e <strong>não substituem Nota Fiscal</strong> ou documentos tributários oficiais.
+            </span>
           </p>
 
           <h3 className="pt-4 text-title text-ink">4. Link público</h3>

@@ -276,8 +276,7 @@ function JanelaDoApp() {
                 key={l.n}
                 className={cx(
                   "border-b border-dashed border-line px-5 py-3",
-                  l.vira &&
-                    "bg-accent-soft/40 shadow-[inset_3px_0_0_rgb(var(--c-accent))]",
+                  l.vira && "bg-accent-soft/70",
                 )}
               >
                 <div className="flex items-baseline justify-between gap-3">
@@ -402,7 +401,7 @@ function Balao({ de, children, hora, lido }) {
         )}
       >
         {children}
-        <span className="num mt-1 block text-right text-[0.8125rem] text-ink-soft">
+        <span className="num mt-1 block text-right text-caption text-ink-soft">
           {hora}
           {lido && " ✓✓"}
         </span>
@@ -563,7 +562,7 @@ export function ComparisonSection() {
                 </p>
                 <p
                   aria-hidden="true"
-                  className="num mt-1 text-right text-[0.8125rem] text-ink-soft"
+                  className="num mt-1 text-right text-caption text-ink-soft"
                 >
                   21:47
                 </p>
@@ -791,7 +790,7 @@ export function PricingSection() {
           <div className="flex flex-col rounded-sheet border border-line bg-canvas p-6 sm:p-8">
             <h3 className="text-title text-ink">Grátis</h3>
             <p className="mt-3 flex items-baseline gap-2">
-              <span className="num whitespace-nowrap text-[2.5rem] font-bold leading-none text-ink sm:text-[3rem]">
+              <span className="num whitespace-nowrap text-amount-lg font-bold leading-none text-ink">
                 R$ 0
               </span>
             </p>
@@ -821,7 +820,7 @@ export function PricingSection() {
           <div className="on-dark flex flex-col rounded-sheet bg-ink p-6 text-surface sm:p-8">
             <h3 className="text-title text-surface">Pro</h3>
             <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="num whitespace-nowrap text-[2.5rem] font-bold leading-none sm:text-[3rem]">
+              <span className="num whitespace-nowrap text-amount-lg font-bold leading-none">
                 R$ 19,90
               </span>
               <span className="text-body text-surface/80">por mês</span>
