@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Helmet } from "react-helmet-async";
+import { RefreshCw } from "lucide-react";
 import { supabase } from "../../services/supabase";
+import Header from "../../components/Header";
+import Button from "../../components/Button";
 
 // Conta linhas sem baixar os registros (head: true)
 async function countRows(table, filter) {
@@ -45,51 +48,41 @@ export default function AdminDashboard() {
     fetchAdminData();
   }, [fetchAdminData]);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-[calc(100vh-100px)] text-gray-500">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
-      </div>
-    );
-  }
+  const numeros = [
+    { rotulo: "Contas", valor: stats.accounts, dica: `${stats.newAccounts} nos últimos 30 dias` },
+    { rotulo: "Orçamentos", valor: stats.totalBudgets, dica: `${stats.budgetsLast30} nos últimos 30 dias` },
+    { rotulo: "Orçamentos aceitos", valor: stats.acceptedBudgets, dica: "Pelo link público" },
+  ];
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
+    <div className="space-y-6">
       <Helmet>
         <title>Admin | UltraOrça</title>
       </Helmet>
 
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Painel Administrativo</h1>
-        <button
-          onClick={fetchAdminData}
-          className="text-blue-600 text-sm hover:underline font-medium"
-        >
-          ↻ Atualizar
-        </button>
-      </div>
+      <Header
+        title="Painel administrativo"
+        description="Números de todas as contas."
+        actions={
+          <Button variant="secondary" icon={RefreshCw} loading={loading} onClick={fetchAdminData}>
+            Atualizar
+          </Button>
+        }
+      />
 
-      {/* Cards de Métricas */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <StatCard title="Contas" value={stats.accounts} color="bg-blue-600" icon="👥" obs={`${stats.newAccounts} nos últimos 30 dias`} />
-        <StatCard title="Orçamentos" value={stats.totalBudgets} color="bg-purple-600" icon="📄" obs={`${stats.budgetsLast30} nos últimos 30 dias`} />
-        <StatCard title="Orçamentos aceitos" value={stats.acceptedBudgets} color="bg-green-600" icon="✅" obs="Pelo link público" />
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ title, value, color, icon, obs }) {
-  return (
-    <div
-      className={`${color} text-white p-6 rounded-xl shadow-lg relative overflow-hidden group transition-transform hover:scale-[1.02]`}
-    >
-      <div className="absolute -right-4 -top-4 text-6xl opacity-10 group-hover:opacity-20 transition select-none">
-        {icon}
-      </div>
-      <p className="text-white/80 text-sm font-medium mb-1">{title}</p>
-      <p className="text-3xl font-bold">{value}</p>
-      {obs && <p className="text-xs text-white/50 mt-1">{obs}</p>}
+      {loading ? (
+        <div className="skeleton h-28 rounded-sheet" role="status" aria-label="Carregando números" />
+      ) : (
+        <dl className="panel grid grid-cols-1 gap-px overflow-hidden bg-line md:grid-cols-3">
+          {numeros.map((n) => (
+            <div key={n.rotulo} className="bg-surface px-5 py-4">
+              <dt className="text-label text-ink-soft">{n.rotulo}</dt>
+              <dd className="num mt-1 text-amount font-bold text-ink">{n.valor.toLocaleString("pt-BR")}</dd>
+              <dd className="text-caption text-ink-soft">{n.dica}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }

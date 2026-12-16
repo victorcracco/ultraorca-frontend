@@ -27,6 +27,7 @@ try {
     if (tour) state.profile.onboarding_completed = false;
     if (flags.includes("--limite")) state.plan.used_this_month = state.plan.free_limit; // plano grátis no limite
     if (flags.includes("--pro")) state.plan.is_pro = true;
+    if (flags.includes("--admin")) state.profile.is_admin = true;
     if (!tour) await context.addInitScript(() => localStorage.setItem("tutorial_v1_completed", "true"));
     const page = await context.newPage();
     const erros = [];
