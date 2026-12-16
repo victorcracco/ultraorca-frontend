@@ -175,6 +175,26 @@ try {
     await page.waitForTimeout(300);
     esperar(state.profile.onboarding_completed === true, "fechar o tour pelo atalho não gravou no perfil");
   });
+
+  await caso("clientes: excluir pede confirmação por cima da ficha", async (page, state) => {
+    await page.goto(`${BASE}/app/clients`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /Mariana Couto/ }).click();
+    const ficha = page.getByRole("dialog", { name: "Mariana Couto" });
+    const zap = await ficha.getByRole("link", { name: /no WhatsApp/ }).getAttribute("href");
+    esperar(zap.includes("5514988881111"), "o botão de WhatsApp não usa o número do cliente");
+    await ficha.getByRole("button", { name: "Excluir cliente" }).click();
+    const alerta = page.getByRole("alertdialog");
+    await alerta.waitFor();
+    const noTopo = await page.evaluate(() => {
+      const a = document.querySelector("[role=alertdialog]");
+      const r = a.getBoundingClientRect();
+      return a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 20));
+    });
+    esperar(noTopo, "a confirmação ficou atrás da ficha do cliente");
+    await alerta.getByRole("button", { name: "Excluir" }).click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    esperar(!state.clients.some((c) => c.name === "Mariana Couto"), "o cliente não foi excluído");
+  });
 } finally {
   await browser.close();
 }

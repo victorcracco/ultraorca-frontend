@@ -1,10 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search, SearchX, Users, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { listClients, updateClient, deleteClient, whatsappLink } from "../services/clientService";
 import { useToast } from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
+import Header from "../components/Header";
+import Button from "../components/Button";
+import Input, { Textarea } from "../components/Input";
+import Sheet from "../components/Sheet";
+import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import WhatsAppIcon from "../components/icons/WhatsAppIcon";
+import { money, shortDate } from "../utils/format";
 
-const money = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const iniciais = (nome = "") =>
+  nome.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || "").join("") || "?";
 
 function summarize(client) {
   const budgets = client.budgets || [];
@@ -25,7 +35,7 @@ export default function Clients() {
   useEffect(() => {
     listClients()
       .then(setClients)
-      .catch(() => toast.error("Erro ao carregar clientes."))
+      .catch(() => toast.error("Não deu para carregar os clientes. Confira a internet e recarregue a página."))
       .finally(() => setLoading(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -42,7 +52,7 @@ export default function Clients() {
       setSelected((s) => ({ ...s, ...fields }));
       toast.success("Cliente atualizado.");
     } catch {
-      toast.error("Erro ao salvar.");
+      toast.error("Não deu para salvar. Tente de novo.");
     }
   };
 
@@ -55,12 +65,12 @@ export default function Clients() {
       setSelected(null);
       toast.success("Cliente excluído. Os orçamentos dele continuam salvos.");
     } catch {
-      toast.error("Erro ao excluir.");
+      toast.error("Não deu para excluir. Tente de novo.");
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 pb-24">
+    <div className="space-y-5">
       <ConfirmModal
         open={!!confirmDelete}
         message="Excluir este cliente? Os orçamentos dele continuam salvos."
@@ -70,42 +80,91 @@ export default function Clients() {
         onCancel={() => setConfirmDelete(null)}
       />
 
-      <h1 className="text-3xl font-bold text-gray-800 mb-1">Clientes</h1>
-      <p className="text-gray-500 mb-6">Todo cliente de um orçamento entra aqui sozinho.</p>
+      <Header title="Clientes" description="Todo cliente de um orçamento entra aqui sozinho." />
 
-      <input
-        className="w-full p-3 border border-gray-300 rounded-xl mb-6 outline-none focus:border-blue-500"
-        placeholder="🔎 Buscar por nome ou telefone"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
+      {(loading || clients.length > 0) && (
+        <Input
+          label="Buscar por nome ou telefone"
+          labelClassName="sr-only"
+          type="search"
+          enterKeyHint="search"
+          placeholder="Buscar por nome ou telefone"
+          prefix={<Search size={20} strokeWidth={2} />}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      )}
 
       {loading ? (
-        <p className="text-gray-400 text-center py-12">Carregando...</p>
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
-          {clients.length === 0 ? "Seus clientes aparecem aqui depois do primeiro orçamento." : "Nenhum cliente encontrado."}
+        <div className="space-y-3" role="status" aria-label="Carregando clientes">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="skeleton h-[4.5rem] rounded-sheet" />
+          ))}
         </div>
+      ) : clients.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title="Nenhum cliente ainda"
+          action={<Button to="/app/new-budget" icon={Plus} block>Criar orçamento</Button>}
+        >
+          Quando você cria um orçamento, o cliente é salvo aqui com o WhatsApp e o histórico.
+        </EmptyState>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title={`Nenhum cliente com “${search}”`}
+          action={<Button variant="secondary" block onClick={() => setSearch("")}>Limpar busca</Button>}
+        >
+          Confira o nome ou busque pelo telefone.
+        </EmptyState>
       ) : (
-        <ul className="space-y-3">
-          {filtered.map((c) => {
-            const s = summarize(c);
-            return (
-              <li key={c.id}>
-                <button onClick={() => setSelected(c)} className="w-full text-left bg-white border border-gray-200 rounded-xl p-4 hover:border-blue-300 transition flex justify-between items-center gap-3">
-                  <div className="min-w-0">
-                    <p className="font-bold text-gray-800 truncate">{c.name}</p>
-                    <p className="text-sm text-gray-500">
-                      {s.count} {s.count === 1 ? "orçamento" : "orçamentos"}
-                      {s.last ? ` · último em ${new Date(s.last).toLocaleDateString("pt-BR")}` : ""}
-                    </p>
-                  </div>
-                  {s.received > 0 && <span className="text-sm font-bold text-green-700 whitespace-nowrap">{money(s.received)}</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <ul className="panel divide-y divide-line overflow-hidden" aria-label="Clientes">
+            {filtered.map((c) => {
+              const s = summarize(c);
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(c)}
+                    className="flex w-full items-center gap-3 py-3 pl-4 pr-3 text-left hover:bg-canvas/60"
+                  >
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-canvas text-label text-ink" aria-hidden="true">
+                      {iniciais(c.name)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body font-bold text-ink">{c.name}</span>
+                      <span className="block text-caption text-ink-soft">
+                        <span className="num">{s.count}</span> {s.count === 1 ? "orçamento" : "orçamentos"}
+                        {s.last ? (
+                          <>
+                            {" · último "}
+                            <span className="num">{shortDate(s.last)}</span>
+                          </>
+                        ) : null}
+                      </span>
+                      {s.received > 0 && (
+                        <span className="block text-caption text-ink sm:hidden">
+                          <span className="num font-bold">{money(s.received)}</span> recebido
+                        </span>
+                      )}
+                    </span>
+                    {s.received > 0 && (
+                      <span className="hidden shrink-0 text-right sm:block">
+                        <span className="num block text-body font-bold text-ink">{money(s.received)}</span>
+                        <span className="block text-caption text-ink-soft">recebido</span>
+                      </span>
+                    )}
+                    <ChevronRight size={22} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ink-soft" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-center text-caption text-ink-soft">
+            <span className="num">{filtered.length}</span> de <span className="num">{clients.length}</span> clientes
+          </p>
+        </>
       )}
 
       {selected && (
@@ -123,63 +182,101 @@ export default function Clients() {
 
 function ClientModal({ client, onClose, onSave, onDelete, onNewBudget }) {
   const [form, setForm] = useState({ phone: client.phone || "", address: client.address || "", notes: client.notes || "" });
+  const [saving, setSaving] = useState(false);
   const budgets = [...(client.budgets || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const s = summarize(client);
-  const field = "mt-1 w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:border-blue-500";
-  const statusLabel = { accepted: "Aceito", rejected: "Recusado", in_negotiation: "Em negociação", pending: "Pendente" };
+  const mudou =
+    form.phone !== (client.phone || "") || form.address !== (client.address || "") || form.notes !== (client.notes || "");
+
+  const salvar = async () => {
+    setSaving(true);
+    await onSave(form);
+    setSaving(false);
+  };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[60] flex items-end md:items-center justify-center" onClick={onClose}>
-      <div className="bg-white w-full md:max-w-lg md:rounded-2xl rounded-t-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-start">
-          <div>
-            <h2 className="text-xl font-bold text-gray-800">{client.name}</h2>
-            <p className="text-sm text-gray-500">{s.count} orçamentos · {money(s.received)} recebidos</p>
-          </div>
-          <button onClick={onClose} className="text-gray-400 text-2xl leading-none">×</button>
+    <Sheet
+      open
+      onClose={onClose}
+      title={client.name}
+      description={`${s.count} ${s.count === 1 ? "orçamento" : "orçamentos"} · ${money(s.received)} recebido`}
+      footer={
+        <div className={form.phone ? "grid grid-cols-[auto_minmax(0,1fr)] gap-3" : "grid grid-cols-1"}>
+          <Button variant={form.phone ? "secondary" : "primary"} icon={form.phone ? undefined : Plus} className="whitespace-nowrap" onClick={onNewBudget}>
+            Criar orçamento
+          </Button>
+          {form.phone && (
+            <Button
+              icon={WhatsAppIcon}
+              href={whatsappLink(form.phone, `Olá, ${client.name.split(" ")[0]}!`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Chamar ${client.name.split(" ")[0]} no WhatsApp`}
+            >
+              Chamar
+            </Button>
+          )}
         </div>
+      }
+    >
+      <div className="space-y-6">
+        <section aria-labelledby="titulo-dados-cliente" className="space-y-4">
+          <h3 id="titulo-dados-cliente" className="text-title text-ink">Dados do cliente</h3>
+          <Input
+            label="WhatsApp"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            placeholder="(14) 99999-9999"
+            hint="Com o número salvo, você chama o cliente num toque."
+          />
+          <Input label="Endereço" optional value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          <Textarea
+            label="Anotações"
+            optional
+            rows={2}
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            placeholder="Ex: prefere atendimento à tarde"
+          />
+          {mudou && (
+            <Button variant="dark" block loading={saving} onClick={salvar}>
+              Salvar alterações
+            </Button>
+          )}
+        </section>
 
-        {form.phone && (
-          <a href={whatsappLink(form.phone, `Olá, ${client.name.split(" ")[0]}!`)} target="_blank" rel="noopener noreferrer"
-            className="block w-full py-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl text-center">
-            Chamar no WhatsApp
-          </a>
-        )}
-
-        <label className="block text-sm text-gray-700">WhatsApp
-          <input className={field} inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="(14) 99999-9999" />
-        </label>
-        <label className="block text-sm text-gray-700">Endereço
-          <input className={field} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-        </label>
-        <label className="block text-sm text-gray-700">Anotações
-          <textarea className={field} rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Ex: prefere atendimento à tarde" />
-        </label>
-        <div className="flex gap-2">
-          <button onClick={() => onSave(form)} className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl">Salvar</button>
-          <button onClick={onNewBudget} className="flex-1 py-3 border border-blue-200 text-blue-700 font-bold rounded-xl">Novo orçamento</button>
-        </div>
-
-        <div>
-          <p className="text-xs font-bold text-gray-400 uppercase mb-2">Histórico</p>
+        <section aria-labelledby="titulo-historico">
+          <h3 id="titulo-historico" className="mb-2 text-title text-ink">Histórico</h3>
           {budgets.length === 0 ? (
-            <p className="text-sm text-gray-400">Nenhum orçamento ainda.</p>
+            <p className="text-body text-ink-soft">Nenhum orçamento ainda.</p>
           ) : (
-            <ul className="divide-y divide-gray-100 border border-gray-100 rounded-xl">
+            <ul className="border-t-[1.5px] border-ink">
               {budgets.map((b) => (
-                <li key={b.id} className="flex justify-between items-center p-3 text-sm">
-                  <span className="text-gray-600">
-                    #{b.display_id || "—"} · {new Date(b.created_at).toLocaleDateString("pt-BR")} · {b.paid_at ? "💰 Pago" : statusLabel[b.status] || "Pendente"}
+                <li key={b.id} className="flex items-center justify-between gap-3 border-b border-dashed border-line-strong py-2.5">
+                  <span className="min-w-0">
+                    <span className="num block text-caption text-ink-soft">
+                      Nº {b.display_id || "—"} · {shortDate(b.created_at)}
+                    </span>
+                    <span className="mt-1 flex flex-wrap gap-1.5">
+                      {b.paid_at ? <StatusBadge paid /> : <StatusBadge status={b.status} />}
+                    </span>
                   </span>
-                  <span className="font-semibold text-gray-800">{money(b.total)}</span>
+                  <span className="num shrink-0 text-body font-bold text-ink">{money(b.total)}</span>
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </section>
 
-        <button onClick={onDelete} className="text-sm text-red-500 underline">Excluir cliente</button>
+        <div className="border-t border-line pt-4">
+          <Button variant="ghost-danger" size="sm" icon={Trash2} onClick={onDelete}>
+            Excluir cliente
+          </Button>
+        </div>
       </div>
-    </div>
+    </Sheet>
   );
 }
