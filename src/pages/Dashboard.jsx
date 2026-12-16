@@ -1,37 +1,57 @@
-import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { getBudgets, deleteBudget } from "../services/budgetService";
+import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Plus, ChevronRight, Check, Users, Package, Wallet, Building2, BadgeCheck, Compass, ReceiptText } from "lucide-react";
+import { getBudgets } from "../services/budgetService";
 import { supabase } from "../services/supabase";
-import { useToast } from "../components/Toast";
-import ConfirmModal from "../components/ConfirmModal";
+import Button from "../components/Button";
+import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import { money, shortDate } from "../utils/format";
+import { cx } from "../utils/cx";
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 
+const ATALHOS = [
+  { nome: "Clientes", path: "/app/clients", icon: Users },
+  { nome: "Produtos e serviços", path: "/app/products", icon: Package },
+  { nome: "Meu Caixa", path: "/app/finance", icon: Wallet },
+  { nome: "Dados da empresa", path: "/app/my-data", icon: Building2 },
+  { nome: "Meu plano", path: "/app/subscription", icon: BadgeCheck },
+];
+
+const PASSOS_TOUR = [
+  { element: "#welcome-card", popover: { title: "Seu início", description: "Aqui você vê o que está esperando resposta do cliente." } },
+  { element: "#btn-new-budget", popover: { title: "Criar orçamento", description: "Coloque o cliente e os serviços. Em um minuto está pronto para enviar no WhatsApp." } },
+  { element: "#stats-cards", popover: { title: "Seus números", description: "Quantos orçamentos você fez e quanto somam, no mês e no total." } },
+  { element: "#budget-list", popover: { title: "Últimos orçamentos", description: "Toque em um para abrir e editar. A lista completa fica em Orçamentos." } },
+];
+
+const hojeExtenso = () => {
+  const t = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
 export default function Dashboard() {
-  const toast = useToast();
   const [empresa, setEmpresa] = useState("Visitante");
   const [budgets, setBudgets] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [confirmDelete, setConfirmDelete] = useState(null); // { id, bulk }
-  const navigate = useNavigate();
+  const userIdRef = useRef(null);
 
-  // Tutorial
-  const startTutorial = (userId) => {
+  // Tour guiado. Ao terminar, grava no aparelho e no perfil (vale para outros aparelhos).
+  const startTutorial = () => {
     const driverObj = driver({
       showProgress: true,
-      nextBtnText: "Próximo →",
-      prevBtnText: "← Anterior",
-      doneBtnText: "Entendi!",
-      steps: [
-        { element: "#welcome-card", popover: { title: "Painel Principal", description: "Aqui você tem uma visão geral do seu negócio." } },
-        { element: "#btn-new-budget", popover: { title: "Criar Orçamento", description: "Crie propostas profissionais em segundos." } },
-        { element: "#stats-cards", popover: { title: "Suas Métricas", description: "Acompanhe o volume e valor dos seus orçamentos." } },
-        { element: "#budget-list", popover: { title: "Histórico", description: "Todos os seus orçamentos salvos ficam aqui." } },
-      ],
+      progressText: "{{current}} de {{total}}",
+      nextBtnText: "Próximo",
+      prevBtnText: "Voltar",
+      doneBtnText: "Entendi",
+      steps: PASSOS_TOUR.filter((p) => document.querySelector(p.element)),
       onDestroyStarted: () => {
         localStorage.setItem("tutorial_v1_completed", "true");
-        if (userId) {
-          supabase.from("profiles").update({ onboarding_completed: true }).eq("id", userId);
+        const uid = userIdRef.current;
+        if (uid) {
+          // O .then() é o que dispara a gravação no Supabase
+          supabase.from("profiles").update({ onboarding_completed: true }).eq("id", uid).then(() => {});
         }
         driverObj.destroy();
       },
@@ -54,6 +74,7 @@ export default function Dashboard() {
     async function loadData() {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
+        userIdRef.current = user.id;
         const { data: profile } = await supabase
           .from("profiles")
           .select("company_name, onboarding_completed")
@@ -83,221 +104,185 @@ export default function Dashboard() {
   const budgetsThisMonth = budgets.filter((b) => new Date(b.created_at) >= startOfMonth);
   const totalValue = budgets.reduce((acc, b) => acc + Number(b.total || 0), 0);
   const totalValueMonth = budgetsThisMonth.reduce((acc, b) => acc + Number(b.total || 0), 0);
+  const aguardando = budgets.filter((b) => (b.status || "pending") === "pending" || b.status === "in_negotiation");
+  const valorAguardando = aguardando.reduce((acc, b) => acc + Number(b.total || 0), 0);
 
-  // Exclusão
-  // (exclusão individual é feita pela lista em "Meus Orçamentos")
+  const numeros = [
+    { rotulo: "Orçamentos este mês", valor: budgetsThisMonth.length },
+    { rotulo: "Valor este mês", valor: money(totalValueMonth) },
+    { rotulo: "Orçamentos no total", valor: budgets.length },
+    { rotulo: "Valor no total", valor: money(totalValue) },
+  ];
 
-  const executeDelete = async () => {
-    const { id } = confirmDelete;
-    setConfirmDelete(null);
-    setLoading(true);
-    try {
-      await deleteBudget(id);
-      setBudgets((prev) => prev.filter((b) => b.id !== id));
-      toast.success("Orçamento excluído.");
-    } catch {
-      toast.error("Erro ao excluir.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEdit = (id) => navigate(`/app/new-budget?id=${id}`);
+  const semOrcamentos = !loading && budgets.length === 0;
 
   return (
-    <div className="max-w-7xl mx-auto p-6 space-y-8 pb-24">
-
-      <ConfirmModal
-        open={!!confirmDelete}
-        message={
-          confirmDelete?.bulk
-            ? `Excluir ${confirmDelete?.ids?.length} orçamentos selecionados?`
-            : "Excluir este orçamento?"
-        }
-        confirmLabel="Excluir"
-        danger
-        onConfirm={executeDelete}
-        onCancel={() => setConfirmDelete(null)}
-      />
-
-      {/* CARD DE BOAS VINDAS */}
-      <div id="welcome-card" className="relative bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-8 md:p-12 text-white shadow-xl overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-        <div className="relative z-10">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">Olá, {empresa}!</h1>
-          <p className="text-blue-100 text-lg">Gerencie seu negócio com profissionalismo.</p>
-        </div>
-      </div>
-
-      {/* BANNER DE PRIMEIRO ACESSO */}
-      {!loading && budgets.length === 0 && (
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center gap-6">
-          <div className="text-5xl">🎉</div>
-          <div className="flex-1">
-            <h2 className="text-xl font-bold text-gray-900 mb-1">Conta criada! Agora crie seu primeiro orçamento.</h2>
-            <p className="text-gray-500 text-sm mb-4">Leva menos de 1 minuto. Coloque o nome do cliente, os serviços e gere o PDF ou link para enviar no WhatsApp.</p>
-            <div className="flex flex-wrap gap-4 text-sm text-gray-500 mb-5">
-              <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span> Conta criada</span>
-              <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0">2</span> Criar primeiro orçamento</span>
-              <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center text-xs font-bold shrink-0">3</span> Enviar para o cliente</span>
-            </div>
-            <Link to="/app/new-budget" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl transition text-sm">
-              Criar meu primeiro orçamento →
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* GRADE DE AÇÕES */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Link id="btn-new-budget" to="/app/new-budget" className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-blue-200 transition-all flex flex-col items-center text-center group">
-          <div className="p-3 bg-blue-100 text-blue-600 rounded-full mb-3 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-          </div>
-          <h3 className="font-bold text-gray-800">Novo Orçamento</h3>
-        </Link>
-        <Link id="btn-products" to="/app/products" className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-green-200 transition-all flex flex-col items-center text-center group">
-          <div className="p-3 bg-green-100 text-green-600 rounded-full mb-3 group-hover:bg-green-600 group-hover:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-          </div>
-          <h3 className="font-bold text-gray-800">Meus Produtos</h3>
-        </Link>
-        <Link id="btn-my-data" to="/app/my-data" className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-purple-200 transition-all flex flex-col items-center text-center group">
-          <div className="p-3 bg-purple-100 text-purple-600 rounded-full mb-3 group-hover:bg-purple-600 group-hover:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-          </div>
-          <h3 className="font-bold text-gray-800">Minha Empresa</h3>
-        </Link>
-        <Link id="btn-budgets" to="/app/budgets" className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-pink-200 transition-all flex flex-col items-center text-center group">
-          <div className="p-3 bg-pink-100 text-pink-600 rounded-full mb-3 group-hover:bg-pink-600 group-hover:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-          </div>
-          <h3 className="font-bold text-gray-800">Meus Orçamentos</h3>
-        </Link>
-        <button onClick={startTutorial} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-yellow-200 transition-all flex flex-col items-center text-center group cursor-pointer">
-          <div className="p-3 bg-yellow-100 text-yellow-600 rounded-full mb-3 group-hover:bg-yellow-500 group-hover:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
-          </div>
-          <h3 className="font-bold text-gray-800">Ajuda / Tutorial</h3>
-        </button>
-        {[
-          { to: "/app/clients", icon: "👥", label: "Clientes", hover: "hover:border-indigo-200" },
-          { to: "/app/finance", icon: "💰", label: "Meu Caixa", hover: "hover:border-green-200" },
-          { to: "/app/subscription", icon: "💎", label: "Meu Plano", hover: "hover:border-amber-200" },
-        ].map((card) => (
-          <Link key={card.to} to={card.to} className={`bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg ${card.hover} transition-all flex flex-col items-center text-center`}>
-            <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-2xl mb-3">{card.icon}</div>
-            <h3 className="font-bold text-gray-800">{card.label}</h3>
-          </Link>
-        ))}
-      </div>
-
-      {/* CARDS DE MÉTRICAS */}
-      {!loading && budgets.length > 0 && (
-        <div id="stats-cards" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard
-            label="Total de Orçamentos"
-            value={budgets.length}
-            icon="📄"
-            color="blue"
-          />
-          <StatCard
-            label="Este Mês"
-            value={budgetsThisMonth.length}
-            icon="📅"
-            color="purple"
-          />
-          <StatCard
-            label="Valor Total"
-            value={totalValue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-            icon="💰"
-            color="green"
-            small
-          />
-          <StatCard
-            label="Valor Este Mês"
-            value={totalValueMonth.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-            icon="📈"
-            color="orange"
-            small
-          />
-        </div>
-      )}
-
-      {/* RECENTES */}
-      <div id="budget-list" className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-gray-100 flex justify-between items-center">
-          <h2 className="text-base font-bold text-gray-800">Orçamentos Recentes</h2>
-          <Link to="/app/budgets" className="text-sm text-blue-600 font-semibold hover:underline flex items-center gap-1">
-            Ver todos
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center p-10">
-            <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-blue-600"></div>
-          </div>
-        ) : budgets.length === 0 ? (
-          <div className="p-10 text-center flex flex-col items-center gap-3">
-            <div className="text-4xl">📄</div>
-            <p className="text-gray-600 font-medium">Nenhum orçamento ainda.</p>
-            <Link to="/app/new-budget" className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition">
-              Criar o primeiro agora
-            </Link>
-          </div>
-        ) : (
-          <div>
-            {budgets.slice(0, 5).map((b) => (
-              <div key={b.id} className="flex items-center justify-between px-5 py-3.5 border-b border-gray-50 hover:bg-gray-50 transition last:border-0">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0">
-                    #{b.display_id || "—"}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-gray-800 text-sm truncate">{b.client_name}</p>
-                    <p className="text-xs text-gray-400">{new Date(b.created_at).toLocaleDateString("pt-BR")}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  {b.status === "accepted" && (
-                    <span className="text-xs bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full hidden sm:inline">✓ Aceito</span>
-                  )}
-                  <span className="font-bold text-gray-800 text-sm">
-                    {Number(b.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </span>
-                  <button onClick={() => handleEdit(b.id)} className="text-blue-600 hover:text-blue-800 text-xs font-semibold transition">
-                    Editar
-                  </button>
-                </div>
-              </div>
-            ))}
-            {budgets.length > 5 && (
-              <div className="p-4 text-center">
-                <Link to="/app/budgets" className="text-sm text-blue-600 font-semibold hover:underline">
-                  Ver todos os {budgets.length} orçamentos →
-                </Link>
-              </div>
+    <div className="space-y-6">
+      {/* Boas-vindas + ação principal */}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div id="welcome-card" className="min-w-0">
+          <p className="text-caption text-ink-soft">{hojeExtenso()}</p>
+          <h1 className="mt-0.5 break-words text-heading text-ink md:text-display">Olá, {empresa}</h1>
+          <p className="mt-1 text-body text-ink-soft">
+            {loading ? (
+              "Carregando seus orçamentos…"
+            ) : semOrcamentos ? (
+              "Vamos fazer o seu primeiro orçamento?"
+            ) : aguardando.length > 0 ? (
+              <>
+                <strong className="font-bold text-ink">
+                  {aguardando.length} orçamento{aguardando.length !== 1 ? "s" : ""}
+                </strong>{" "}
+                esperando resposta do cliente, somando <strong className="num font-bold text-ink">{money(valorAguardando)}</strong>.
+              </>
+            ) : (
+              "Nenhum orçamento esperando resposta."
             )}
-          </div>
-        )}
+          </p>
+        </div>
+        <Button id="btn-new-budget" to="/app/new-budget" size="lg" icon={Plus} className="w-full sm:w-auto">
+          Criar orçamento
+        </Button>
       </div>
-    </div>
-  );
-}
 
-function StatCard({ label, value, icon, color, small }) {
-  const colors = {
-    blue: "bg-blue-50 border-blue-100 text-blue-700",
-    purple: "bg-purple-50 border-purple-100 text-purple-700",
-    green: "bg-green-50 border-green-100 text-green-700",
-    orange: "bg-orange-50 border-orange-100 text-orange-700",
-  };
-  return (
-    <div className={`rounded-2xl border p-4 ${colors[color]}`}>
-      <div className="text-2xl mb-1">{icon}</div>
-      <p className="text-xs font-medium opacity-70 mb-1">{label}</p>
-      <p className={`font-bold ${small ? "text-lg" : "text-2xl"}`}>{value}</p>
+      {/* Primeiro acesso: o caminho em três passos */}
+      {semOrcamentos && (
+        <section aria-labelledby="titulo-passos" className="panel p-5">
+          <h2 id="titulo-passos" className="text-title text-ink">Seus primeiros passos</h2>
+          <ol className="mt-4 space-y-3">
+            {[
+              { texto: "Conta criada", feito: true },
+              { texto: "Criar o primeiro orçamento: cliente, serviços e valores", atual: true },
+              { texto: "Enviar para o cliente no WhatsApp ou por link" },
+            ].map((p, i) => (
+              <li key={p.texto} className="flex items-start gap-3">
+                <span
+                  className={cx(
+                    "num grid h-8 w-8 shrink-0 place-items-center rounded-full text-label",
+                    p.feito ? "bg-accent text-surface" : p.atual ? "bg-ink text-surface" : "border-[1.5px] border-line-strong text-ink-soft"
+                  )}
+                  aria-hidden="true"
+                >
+                  {p.feito ? <Check size={18} strokeWidth={3} /> : i + 1}
+                </span>
+                <span className={cx("pt-1 text-body", p.feito ? "text-ink-soft line-through" : p.atual ? "font-bold text-ink" : "text-ink-soft")}>
+                  {p.texto}
+                  {p.feito && <span className="sr-only"> (feito)</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0 space-y-6">
+          {/* Números */}
+          {!loading && budgets.length > 0 && (
+            <dl id="stats-cards" className="panel grid grid-cols-2 gap-px overflow-hidden bg-line">
+              {numeros.map((n) => (
+                <div key={n.rotulo} className="bg-surface px-4 py-3">
+                  <dt className="text-caption text-ink-soft">{n.rotulo}</dt>
+                  <dd className="num mt-0.5 text-title font-bold text-ink">{n.valor}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {/* Últimos orçamentos */}
+          <section id="budget-list" aria-labelledby="titulo-recentes" className="panel overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-line py-2 pl-5 pr-2">
+              <h2 id="titulo-recentes" className="text-title text-ink">Últimos orçamentos</h2>
+              {budgets.length > 0 && (
+                <Link to="/app/budgets" className="inline-flex min-h-touch items-center gap-1 rounded-field px-3 text-label text-ink underline-offset-4 hover:underline">
+                  Ver todos
+                  <ChevronRight size={18} strokeWidth={2.25} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+
+            {loading ? (
+              <div className="space-y-3 p-5" role="status" aria-label="Carregando orçamentos">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="skeleton h-14 rounded-control" />
+                ))}
+              </div>
+            ) : budgets.length === 0 ? (
+              <EmptyState icon={ReceiptText} title="Nenhum orçamento ainda" className="rounded-none border-0">
+                Quando você criar, os últimos aparecem aqui com o status de cada um.
+              </EmptyState>
+            ) : (
+              <>
+                <ul className="divide-y divide-dashed divide-line-strong">
+                  {budgets.slice(0, 5).map((b) => (
+                    <li key={b.id}>
+                      <Link
+                        to={`/app/new-budget?id=${b.id}`}
+                        aria-label={`Abrir orçamento Nº ${b.display_id || "—"} de ${b.client_name} para editar`}
+                        className="flex items-center gap-3 py-3 pl-5 pr-3 hover:bg-canvas/60"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="truncate text-body font-bold text-ink">{b.client_name}</span>
+                            <span className="num shrink-0 text-body font-bold text-ink">{money(b.total)}</span>
+                          </span>
+                          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span className="num text-caption text-ink-soft">
+                              Nº {b.display_id || "—"} · {shortDate(b.created_at)}
+                            </span>
+                            <StatusBadge status={b.status} />
+                            {b.paid_at && <StatusBadge paid />}
+                          </span>
+                        </span>
+                        <ChevronRight size={22} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ink-soft" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {budgets.length > 5 && (
+                  <Link
+                    to="/app/budgets"
+                    className="flex min-h-touch items-center justify-center border-t border-line text-label text-ink underline-offset-4 hover:underline"
+                  >
+                    Ver todos os <span className="num mx-1">{budgets.length}</span> orçamentos
+                  </Link>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+
+        {/* Atalhos */}
+        <nav aria-labelledby="titulo-atalhos" className="self-start">
+          <h2 id="titulo-atalhos" className="mb-2 text-label text-ink-soft">
+            Atalhos
+          </h2>
+          <ul className="panel divide-y divide-line overflow-hidden">
+            {ATALHOS.map(({ nome, path, icon }) => {
+              const Icone = icon;
+              return (
+              <li key={path}>
+                <Link to={path} className="flex min-h-[3.25rem] items-center gap-3 px-4 text-body font-semibold text-ink hover:bg-canvas/60">
+                  <Icone size={22} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ink-soft" />
+                  <span className="flex-1">{nome}</span>
+                  <ChevronRight size={20} strokeWidth={2} aria-hidden="true" className="text-ink-soft" />
+                </Link>
+              </li>
+              );
+            })}
+            <li>
+              <button
+                type="button"
+                onClick={() => startTutorial()}
+                className="flex min-h-[3.25rem] w-full items-center gap-3 px-4 text-left text-body font-semibold text-ink hover:bg-canvas/60"
+              >
+                <Compass size={22} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ink-soft" />
+                <span className="flex-1">Ver o tour de novo</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
     </div>
   );
 }

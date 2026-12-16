@@ -7,7 +7,7 @@ const BASE = process.env.BASE_URL || "http://localhost:5173";
 const filtro = process.argv[2];
 const resultados = [];
 
-async function caso(nome, fn, { width = 390, setup, loggedIn = true } = {}) {
+async function caso(nome, fn, { width = 390, setup, loggedIn = true, tour = false } = {}) {
   if (filtro && !nome.includes(filtro)) return;
   const context = await browser.newContext({
     viewport: { width, height: width < 700 ? 844 : 900 },
@@ -19,7 +19,7 @@ async function caso(nome, fn, { width = 390, setup, loggedIn = true } = {}) {
   await context.route(/google\.com|gstatic\.com|viacep\.com\.br/, (r) => r.abort());
   const state = await installSupabaseMock(context, { loggedIn });
   setup?.(state);
-  await context.addInitScript(() => localStorage.setItem("tutorial_v1_completed", "true"));
+  if (!tour) await context.addInitScript(() => localStorage.setItem("tutorial_v1_completed", "true"));
   const page = await context.newPage();
   const erros = [];
   page.on("pageerror", (e) => erros.push(e.message));
@@ -147,6 +147,33 @@ try {
       return !nav.contains(topo);
     });
     esperar(ok, "a barra de baixo aparece por cima do modal");
+  });
+
+  await caso("início: o tour aponta para os elementos certos e fica gravado", async (page, state) => {
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    const esperado = ["#welcome-card", "#btn-new-budget", "#stats-cards", "#budget-list"];
+    for (let i = 0; i < esperado.length; i++) {
+      await page.locator(".driver-popover").waitFor();
+      const ativo = await page.evaluate(() => document.querySelector(".driver-active-element")?.id);
+      esperar("#" + ativo === esperado[i], `passo ${i + 1} apontou para #${ativo}`);
+      esperar(await page.getByText(`${i + 1} de 4`).isVisible(), "contador do tour não está em português");
+      await page.locator(".driver-popover-next-btn").click();
+    }
+    await page.locator(".driver-popover").waitFor({ state: "detached" });
+    await page.waitForTimeout(300);
+    esperar(state.profile.onboarding_completed === true, "o fim do tour não foi gravado no perfil");
+    esperar(await page.evaluate(() => localStorage.getItem("tutorial_v1_completed")) === "true", "o fim do tour não foi gravado no aparelho");
+  }, { tour: true, width: 1280, setup: (s) => { s.profile.onboarding_completed = false; } });
+
+  await caso("início: rever o tour pelo atalho grava com o usuário certo", async (page, state) => {
+    await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
+    state.profile.onboarding_completed = false;
+    await page.getByRole("button", { name: "Ver o tour de novo" }).click();
+    await page.locator(".driver-popover").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".driver-popover").waitFor({ state: "detached" });
+    await page.waitForTimeout(300);
+    esperar(state.profile.onboarding_completed === true, "fechar o tour pelo atalho não gravou no perfil");
   });
 } finally {
   await browser.close();
