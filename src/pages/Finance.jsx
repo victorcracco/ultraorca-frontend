@@ -2,9 +2,15 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getBudgets, getMyPlan } from "../services/budgetService";
 import { supabase } from "../services/supabase";
+import { ChevronLeft, ChevronRight, FileDown } from "lucide-react";
 import { useToast } from "../components/Toast";
+import Header from "../components/Header";
+import Button, { IconButton } from "../components/Button";
+import { money, shortDate } from "../utils/format";
+import { cx } from "../utils/cx";
 
-const money = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Valor curto para o gráfico: 1.005 vira "1 mil"
+const curto = (v) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(v);
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 // Ano e mês (0–11) de uma data no horário de Brasília.
@@ -84,100 +90,166 @@ export default function Finance() {
       });
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao gerar o relatório.");
+      toast.error("Não deu para gerar o relatório. Tente de novo.");
     } finally {
       setGenerating(false);
     }
   };
 
-  if (loading) return <p className="text-gray-400 text-center py-20">Carregando...</p>;
+  const ehMesAtual = year === now.y && month === now.m;
 
   return (
-    <div className="max-w-4xl mx-auto p-6 pb-24 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-800 mb-1">Meu Caixa</h1>
-        <p className="text-gray-500">Quanto entrou e quanto falta receber dos seus orçamentos.</p>
+    <div className="space-y-6">
+      <Header title="Meu Caixa" description="Quanto entrou e quanto falta receber dos seus orçamentos." />
+
+      {/* Mês */}
+      <div className="panel flex items-center justify-between gap-2 p-1.5">
+        <IconButton icon={ChevronLeft} label="Mês anterior" onClick={() => shiftMonth(-1)} />
+        <p className="text-center" aria-live="polite">
+          <span className="block text-title text-ink">{monthLabel}</span>
+          {ehMesAtual && <span className="block text-caption text-ink-soft">mês atual</span>}
+        </p>
+        <IconButton icon={ChevronRight} label="Próximo mês" onClick={() => shiftMonth(1)} />
       </div>
 
-      <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl p-2">
-        <button onClick={() => shiftMonth(-1)} className="px-4 py-2 text-xl text-gray-500 hover:bg-gray-50 rounded-lg" aria-label="Mês anterior">‹</button>
-        <span className="font-bold text-gray-800">{monthLabel}</span>
-        <button onClick={() => shiftMonth(1)} className="px-4 py-2 text-xl text-gray-500 hover:bg-gray-50 rounded-lg" aria-label="Próximo mês">›</button>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card label="Recebido no mês" value={money(data.received)} tone="green" />
-        <Card label="A receber" value={money(data.toReceive)} hint="aceitos e não pagos" tone="blue" />
-        <Card label="Em aberto" value={money(data.openValue)} hint={`${data.open.length} aguardando resposta`} />
-        <Card label="Taxa de aceite" value={`${data.acceptRate}%`} hint={`${data.created} enviados no mês`} />
-      </div>
-
-      <div className="bg-white border border-gray-200 rounded-xl p-5">
-        <p className="text-sm font-bold text-gray-700 mb-4">Recebido nos últimos 6 meses</p>
-        <div className="flex items-end gap-3 h-36">
-          {data.history.map((h) => (
-            <div key={h.label} className="flex-1 flex flex-col items-center justify-end h-full">
-              <span className="text-[10px] text-gray-500 mb-1">{h.total ? money(h.total).replace(",00", "") : ""}</span>
-              <div className={`w-full rounded-t-md ${h.current ? "bg-green-500" : "bg-gray-300"}`} style={{ height: `${Math.max(2, (h.total / maxHistory) * 100)}%` }} />
-              <span className={`text-xs mt-1 ${h.current ? "font-bold text-gray-800" : "text-gray-500"}`}>{h.label}</span>
-            </div>
-          ))}
+      {loading ? (
+        <div className="space-y-4" role="status" aria-label="Carregando o caixa">
+          <div className="skeleton h-40 rounded-sheet" />
+          <div className="skeleton h-48 rounded-sheet" />
         </div>
-      </div>
+      ) : (
+        <>
+          {/* Números do mês */}
+          <section aria-label={`Resumo de ${monthLabel}`} className="panel overflow-hidden">
+            <div className="border-b border-dashed border-line-strong px-5 py-4">
+              <p className="text-label text-ink-soft">Recebido no mês</p>
+              <p className="num mt-1 text-amount-lg font-bold text-ink">{money(data.received)}</p>
+              <p className="text-caption text-ink-soft">
+                {data.payments.length === 0
+                  ? "Nenhum pagamento registrado"
+                  : `${data.payments.length} pagamento${data.payments.length !== 1 ? "s" : ""} registrado${data.payments.length !== 1 ? "s" : ""}`}
+              </p>
+            </div>
+            <dl className="grid grid-cols-1 gap-px bg-line sm:grid-cols-3">
+              <Numero rotulo="A receber" valor={money(data.toReceive)} dica="aceitos e ainda não pagos" />
+              <Numero rotulo="Esperando resposta" valor={money(data.openValue)} dica={`${data.open.length} orçamento${data.open.length !== 1 ? "s" : ""} do mês`} />
+              <Numero rotulo="Taxa de aceite" valor={`${data.acceptRate}%`} dica={`de ${data.created} criado${data.created !== 1 ? "s" : ""} no mês`} />
+            </dl>
+          </section>
 
-      <button onClick={handleReport} disabled={generating}
-        className="w-full py-3 bg-gray-900 hover:bg-gray-800 text-white font-bold rounded-xl disabled:opacity-60">
-        {generating ? "Gerando..." : "📄 Baixar relatório do mês em PDF"}
-      </button>
+          {/* Últimos 6 meses */}
+          <figure className="panel px-5 pb-4 pt-5">
+            <figcaption className="text-title text-ink">Recebido nos últimos 6 meses</figcaption>
+            <p className="text-caption text-ink-soft">Em reais. O mês escolhido fica em verde.</p>
+            <ol className="mt-5 flex h-44 items-end gap-2 sm:gap-4">
+              {data.history.map((h) => (
+                <li
+                  key={h.label}
+                  className="flex h-full flex-1 flex-col items-center justify-end"
+                  aria-label={`${h.label}: ${money(h.total)}`}
+                >
+                  <span className={cx("num mb-1 text-caption", h.current ? "font-bold text-ink" : "text-ink-soft")} aria-hidden="true">
+                    {h.total ? curto(h.total) : "0"}
+                  </span>
+                  <span
+                    className={cx("w-full max-w-[3.5rem] rounded-t-slip", h.current ? "bg-accent" : "bg-line-strong")}
+                    style={{ height: `${Math.max(2, (h.total / maxHistory) * 100)}%` }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={cx("mt-1.5 text-caption", h.current ? "font-bold text-ink" : "text-ink-soft")}
+                    aria-hidden="true"
+                  >
+                    {h.label}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </figure>
 
-      <Section title="Recebimentos do mês" empty="Nenhum pagamento registrado neste mês. Abra um orçamento e toque em “Registrar pagamento”.">
-        {data.payments.map((b) => (
-          <Row key={b.id} left={`${b.client_name} · #${b.display_id || "—"}`} sub={`${new Date(b.paid_at).toLocaleDateString("pt-BR")}${b.payment_method ? ` · ${b.payment_method}` : ""}`} right={money(b.paid_amount)} />
-        ))}
-      </Section>
+          <Button variant="dark" block icon={FileDown} loading={generating} onClick={handleReport}>
+            {generating ? "Gerando o relatório…" : "Baixar relatório do mês em PDF"}
+          </Button>
 
-      <Section title="A receber" empty="Nada pendente. 🎉">
-        {data.pending.map((b) => (
-          <Row key={b.id} left={`${b.client_name} · #${b.display_id || "—"}`} sub={`criado em ${new Date(b.created_at).toLocaleDateString("pt-BR")}`} right={money(b.total)} />
-        ))}
-      </Section>
+          <Lista
+            titulo="Recebimentos do mês"
+            vazio="Nenhum pagamento registrado neste mês. Abra um orçamento e toque em “Registrar pagamento”."
+          >
+            {data.payments.map((b) => (
+              <Linha
+                key={b.id}
+                titulo={b.client_name}
+                sub={
+                  <>
+                    <span className="num">Nº {b.display_id || "—"} · {shortDate(b.paid_at)}</span>
+                    {b.payment_method ? ` · ${b.payment_method}` : ""}
+                  </>
+                }
+                valor={money(b.paid_amount)}
+              />
+            ))}
+          </Lista>
 
-      <p className="text-center text-sm text-gray-500">
-        Para registrar um pagamento, abra o orçamento em <Link to="/app/budgets" className="text-blue-600 font-semibold underline">Meus Orçamentos</Link>.
-      </p>
+          <Lista titulo="A receber" vazio="Nada pendente: todo orçamento aceito já foi pago.">
+            {data.pending.map((b) => (
+              <Linha
+                key={b.id}
+                titulo={b.client_name}
+                sub={
+                  <>
+                    <span className="num">Nº {b.display_id || "—"}</span> · criado em <span className="num">{shortDate(b.created_at)}</span>
+                  </>
+                }
+                valor={money(b.total)}
+              />
+            ))}
+          </Lista>
+
+          <p className="text-center text-caption text-ink-soft">
+            Para registrar um pagamento, abra o orçamento em{" "}
+            <Link to="/app/budgets" className="font-semibold text-ink underline underline-offset-4">
+              Orçamentos
+            </Link>
+            .
+          </p>
+        </>
+      )}
     </div>
   );
 }
 
-function Card({ label, value, hint, tone }) {
-  const color = tone === "green" ? "text-green-700" : tone === "blue" ? "text-blue-700" : "text-gray-900";
+function Numero({ rotulo, valor, dica }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4">
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className={`text-xl font-extrabold ${color}`}>{value}</p>
-      {hint && <p className="text-[11px] text-gray-400 mt-1">{hint}</p>}
+    <div className="bg-surface px-5 py-3">
+      <dt className="text-caption text-ink-soft">{rotulo}</dt>
+      <dd className="num mt-0.5 text-title font-bold text-ink">{valor}</dd>
+      <dd className="text-caption text-ink-soft">{dica}</dd>
     </div>
   );
 }
 
-function Section({ title, empty, children }) {
-  const has = React.Children.count(children) > 0;
+function Lista({ titulo, vazio, children }) {
+  const tem = React.Children.count(children) > 0;
   return (
-    <div className="bg-white border border-gray-200 rounded-xl">
-      <p className="text-sm font-bold text-gray-700 p-4 border-b border-gray-100">{title}</p>
-      {has ? <ul className="divide-y divide-gray-100">{children}</ul> : <p className="p-4 text-sm text-gray-400">{empty}</p>}
-    </div>
+    <section className="panel overflow-hidden">
+      <h2 className="border-b border-line px-5 py-3 text-title text-ink">{titulo}</h2>
+      {tem ? (
+        <ul className="divide-y divide-dashed divide-line-strong">{children}</ul>
+      ) : (
+        <p className="px-5 py-4 text-body text-ink-soft">{vazio}</p>
+      )}
+    </section>
   );
 }
 
-function Row({ left, sub, right }) {
+function Linha({ titulo, sub, valor }) {
   return (
-    <li className="flex justify-between items-center p-4 gap-3">
+    <li className="flex items-center justify-between gap-3 px-5 py-3">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-gray-800 truncate">{left}</p>
-        <p className="text-xs text-gray-500">{sub}</p>
+        <p className="truncate text-body font-bold text-ink">{titulo}</p>
+        <p className="text-caption text-ink-soft">{sub}</p>
       </div>
-      <span className="text-sm font-bold text-gray-900 whitespace-nowrap">{right}</span>
+      <span className="num shrink-0 text-body font-bold text-ink">{valor}</span>
     </li>
   );
 }

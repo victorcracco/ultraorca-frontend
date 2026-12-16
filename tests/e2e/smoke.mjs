@@ -195,6 +195,19 @@ try {
     await page.getByRole("dialog").waitFor({ state: "detached" });
     esperar(!state.clients.some((c) => c.name === "Mariana Couto"), "o cliente não foi excluído");
   });
+
+  await caso("meu caixa: navegar entre meses e baixar o relatório", async (page) => {
+    await page.goto(`${BASE}/app/finance`, { waitUntil: "networkidle" });
+    const mes = new Date().toLocaleDateString("pt-BR", { month: "long", timeZone: "America/Sao_Paulo" });
+    esperar(await page.getByText(new RegExp(mes, "i")).first().isVisible(), "o mês atual não aparece");
+    await page.getByRole("button", { name: "Mês anterior" }).click();
+    esperar(await page.getByText("mês atual").count() === 0, "não trocou de mês");
+    await page.getByRole("button", { name: "Próximo mês" }).click();
+    await page.getByText("mês atual").waitFor();
+    const download = page.waitForEvent("download", { timeout: 20000 });
+    await page.getByRole("button", { name: "Baixar relatório do mês em PDF" }).click();
+    esperar(/\.pdf$/i.test((await download).suggestedFilename()), "o relatório não saiu em PDF");
+  });
 } finally {
   await browser.close();
 }
