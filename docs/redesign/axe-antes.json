@@ -1,0 +1,340 @@
+[
+  {
+    "path": "/",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 1,
+        "sample": ".md\\:hidden"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 16,
+        "sample": ".shadow-blue-500\\/30"
+      }
+    ]
+  },
+  {
+    "path": "/comecar",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 11,
+        "sample": ".bg-blue-500"
+      }
+    ]
+  },
+  {
+    "path": "/login",
+    "violations": []
+  },
+  {
+    "path": "/register",
+    "violations": []
+  },
+  {
+    "path": "/forgot-password",
+    "violations": []
+  },
+  {
+    "path": "/orcamento/b0000000-0000-4000-8000-000000000007",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 13,
+        "sample": ".mb-4.text-center > .text-gray-400.text-xs"
+      },
+      {
+        "id": "link-in-text-block",
+        "impact": "serious",
+        "help": "Links must be distinguishable without relying on color",
+        "nodes": 1,
+        "sample": "a[href=\"/?utm_source=link_orcamento\"]"
+      }
+    ]
+  },
+  {
+    "path": "/app",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 2,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 12,
+        "sample": ".border-blue-100 > .opacity-70.mb-1"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      }
+    ]
+  },
+  {
+    "path": "/app/new-budget",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 2,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 6,
+        "sample": ".font-mono"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      },
+      {
+        "id": "select-name",
+        "impact": "critical",
+        "help": "Select element must have an accessible name",
+        "nodes": 2,
+        "sample": ".focus\\:ring-2"
+      }
+    ]
+  },
+  {
+    "path": "/app/budgets",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 8,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 33,
+        "sample": ".text-blue-400"
+      },
+      {
+        "id": "label",
+        "impact": "critical",
+        "help": "Form elements must have labels",
+        "nodes": 6,
+        "sample": ".bg-white.p-4:nth-child(1) > .items-start.mb-2.justify-between > .min-w-0.gap-2 > .shrink-0.rounded[type=\"checkbox\"]"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      },
+      {
+        "id": "select-name",
+        "impact": "critical",
+        "help": "Select element must have an accessible name",
+        "nodes": 1,
+        "sample": "select"
+      }
+    ]
+  },
+  {
+    "path": "/app/clients",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 2,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 4,
+        "sample": ".text-gray-400.gap-1[href$=\"app\"] > .text-\\[10px\\].font-bold"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      }
+    ]
+  },
+  {
+    "path": "/app/finance",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 2,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 7,
+        "sample": ".border.rounded-xl.border-gray-200:nth-child(2) > .text-\\[11px\\].text-gray-400.mt-1"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      }
+    ]
+  },
+  {
+    "path": "/app/subscription",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 2,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 8,
+        "sample": ".mt-2"
+      },
+      {
+        "id": "label",
+        "impact": "critical",
+        "help": "Form elements must have labels",
+        "nodes": 2,
+        "sample": "input[minlength=\"3\"]"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      }
+    ]
+  },
+  {
+    "path": "/app/products",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 6,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 3,
+        "sample": ".gap-1.flex-col[href$=\"app\"] > .text-\\[10px\\].font-bold"
+      },
+      {
+        "id": "label",
+        "impact": "critical",
+        "help": "Form elements must have labels",
+        "nodes": 5,
+        "sample": ".w-10 > .rounded.cursor-pointer[type=\"checkbox\"]"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      }
+    ]
+  },
+  {
+    "path": "/app/my-data",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 2,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 4,
+        "sample": ".text-xs"
+      },
+      {
+        "id": "label",
+        "impact": "critical",
+        "help": "Form elements must have labels",
+        "nodes": 2,
+        "sample": "input[name=\"city\"]"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      }
+    ]
+  },
+  {
+    "path": "/app/tutorials",
+    "violations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 2,
+        "sample": ".hover\\:text-red-500"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 7,
+        "sample": ".overflow-hidden.hover\\:shadow-md.transition-shadow:nth-child(1) > .p-5 > .items-start.mb-2.justify-between > .bg-blue-100.px-2.py-1"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "nodes": 1,
+        "sample": ".-top-6"
+      }
+    ]
+  }
+]
