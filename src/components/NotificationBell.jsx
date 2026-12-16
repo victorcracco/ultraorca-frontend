@@ -128,8 +128,12 @@ export default function NotificationBell({ dropUp = false, tone = "light", align
         <div
           className={cx(
             "absolute z-drawer w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-sheet border border-line bg-surface text-ink shadow-raise animate-scale-in",
-            dropUp ? "bottom-full mb-2 origin-bottom-left" : "top-full mt-2",
-            align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"
+            // cresce a partir do sino: canto de cima ou de baixo, do lado em que está alinhado
+            dropUp ? "bottom-full mb-2" : "top-full mt-2",
+            align === "right" ? "right-0" : "left-0",
+            dropUp
+              ? align === "right" ? "origin-bottom-right" : "origin-bottom-left"
+              : align === "right" ? "origin-top-right" : "origin-top-left"
           )}
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">

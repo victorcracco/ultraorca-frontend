@@ -123,7 +123,8 @@ export default function Dashboard() {
         <div id="welcome-card" className="min-w-0">
           <p className="text-caption text-ink-soft">{hojeExtenso()}</p>
           <h1 className="mt-0.5 break-words text-heading text-ink md:text-display">Olá, {empresa}</h1>
-          <p className="mt-1 text-body text-ink-soft">
+          {/* no celular a frase final costuma ter duas linhas: reservadas desde o carregamento */}
+          <p className="mt-1 min-h-[3em] text-body text-ink-soft sm:min-h-0">
             {loading ? (
               "Carregando seus orçamentos…"
             ) : semOrcamentos ? (
@@ -178,12 +179,22 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-6">
           {/* Números */}
-          {!loading && budgets.length > 0 && (
+          {/* No carregamento os quadros já ocupam o lugar, só sem o número: nada pula quando os dados chegam */}
+          {(loading || budgets.length > 0) && (
             <dl id="stats-cards" className="panel grid grid-cols-2 gap-px overflow-hidden bg-line">
               {numeros.map((n) => (
                 <div key={n.rotulo} className="bg-surface px-4 py-3">
                   <dt className="text-caption text-ink-soft">{n.rotulo}</dt>
-                  <dd className="num mt-0.5 text-title font-bold text-ink">{n.valor}</dd>
+                  <dd className="num mt-0.5 text-title font-bold text-ink">
+                    {loading ? (
+                      <>
+                        <span className="skeleton inline-block h-[0.9em] w-20 rounded-field align-middle" aria-hidden="true" />
+                        <span className="sr-only">carregando</span>
+                      </>
+                    ) : (
+                      n.valor
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -191,7 +202,7 @@ export default function Dashboard() {
 
           {/* Últimos orçamentos */}
           <section id="budget-list" aria-labelledby="titulo-recentes" className="panel overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-line py-2 pl-5 pr-2">
+            <div className="flex min-h-[61px] items-center justify-between gap-3 border-b border-line py-2 pl-5 pr-2">
               <h2 id="titulo-recentes" className="text-title text-ink">Últimos orçamentos</h2>
               {budgets.length > 0 && (
                 <Link to="/app/budgets" className="inline-flex min-h-touch items-center gap-1 rounded-field px-3 text-label text-ink underline-offset-4 hover:underline">
@@ -202,9 +213,16 @@ export default function Dashboard() {
             </div>
 
             {loading ? (
-              <div className="space-y-3 p-5" role="status" aria-label="Carregando orçamentos">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="skeleton h-14 rounded-control" />
+              // cinco linhas da mesma altura das de verdade: a lista não empurra os atalhos ao chegar
+              <div className="divide-y divide-dashed divide-line-strong" role="status" aria-label="Carregando orçamentos">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex h-[78px] flex-col justify-center gap-2.5 pl-5 pr-12">
+                    <div className="flex justify-between gap-3">
+                      <span className="skeleton h-5 w-2/5 rounded-field" />
+                      <span className="skeleton h-5 w-20 rounded-field" />
+                    </div>
+                    <span className="skeleton h-4 w-1/3 rounded-field" />
+                  </div>
                 ))}
               </div>
             ) : budgets.length === 0 ? (
@@ -218,7 +236,6 @@ export default function Dashboard() {
                     <li key={b.id}>
                       <Link
                         to={`/app/new-budget?id=${b.id}`}
-                        aria-label={`Abrir orçamento Nº ${b.display_id || "—"} de ${b.client_name} para editar`}
                         className="flex items-center gap-3 py-3 pl-5 pr-3 hover:bg-canvas/60"
                       >
                         <span className="min-w-0 flex-1">

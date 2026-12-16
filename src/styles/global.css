@@ -98,9 +98,9 @@
   .rule-dashed:last-child { border-bottom: 0; }
 
   /* Esqueleto de carregamento */
+  /* pulsa na opacidade (composição só), não no fundo: leve em celular fraco */
   .skeleton {
-    background: linear-gradient(90deg, rgb(var(--c-canvas-deep)) 0%, rgb(var(--c-canvas)) 50%, rgb(var(--c-canvas-deep)) 100%);
-    background-size: 200% 100%;
+    background-color: rgb(var(--c-canvas-deep));
     animation: skeleton 1.4s ease-in-out infinite;
     border-radius: 6px;
   }
@@ -124,12 +124,15 @@
   to   { transform: translateY(0); opacity: 1; }
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes skeleton { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes skeleton { 50% { opacity: 0.55; } }
 
-.animate-slide-in { animation: slide-in 200ms var(--ease-out); }
-.animate-scale-in { animation: scale-in 200ms var(--ease-out); }
-.animate-sheet-up { animation: sheet-up 250ms var(--ease-out); }
-.animate-fade-in  { animation: fade-in 150ms ease-out; }
+/* Em @layer utilities para aceitar variantes (md:animate-scale-in no modal do desktop) */
+@layer utilities {
+  .animate-slide-in { animation: slide-in 200ms var(--ease-out); }
+  .animate-scale-in { animation: scale-in 200ms var(--ease-out); }
+  .animate-sheet-up { animation: sheet-up 250ms var(--ease-out); }
+  .animate-fade-in  { animation: fade-in 150ms ease-out; }
+}
 
 /* Site (landing): o herói entra uma vez ao carregar, em cascata (--i = ordem).
    Só CSS, então funciona também na página pré-renderizada, antes do JavaScript. */
@@ -158,8 +161,18 @@
 .la.is-live { overflow-x: clip; }
 .la.is-live [data-letter] { display: inline-block; will-change: transform, opacity; }
 
+/* Movimento reduzido: sem deslocamento, mas o que aparece ainda surge num fade curto
+   (some de uma vez só o que é transição de cor ou de posição). */
+@keyframes fade-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .enter, .swap-out, .swap-in { animation-delay: 0ms !important; }
+  .animate-slide-in, .animate-scale-in, .animate-sheet-up, .enter, .swap-in,
+  .md\:animate-scale-in {
+    animation-name: fade-in !important;
+    animation-duration: 150ms !important;
+    animation-timing-function: ease-out !important;
+    animation-delay: 0ms !important;
+  }
+  .swap-out { animation-name: fade-out !important; animation-duration: 1ms !important; animation-delay: 0ms !important; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;

@@ -369,14 +369,16 @@ export default function Budgets() {
               <caption className="sr-only">Seus orçamentos</caption>
               <thead className="border-b border-line text-caption text-ink-soft">
                 <tr>
-                  <th scope="col" className="w-12 py-2 pl-4">
-                    <input
-                      type="checkbox"
-                      className="h-5 w-5 cursor-pointer accent-ink"
-                      onChange={handleSelectAll}
-                      checked={allSelected}
-                      aria-label="Selecionar todos"
-                    />
+                  <th scope="col" className="w-14 py-0 pl-2">
+                    <label className="grid h-11 w-11 cursor-pointer place-items-center rounded-field hover:bg-ink/5">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 cursor-pointer accent-ink"
+                        onChange={handleSelectAll}
+                        checked={allSelected}
+                        aria-label="Selecionar todos"
+                      />
+                    </label>
                   </th>
                   <th scope="col" className="w-28 px-3 py-2 font-semibold">Nº e data</th>
                   <th scope="col" className="px-3 py-2 font-semibold">Cliente</th>
@@ -390,24 +392,26 @@ export default function Budgets() {
               <tbody className="divide-y divide-dashed divide-line-strong">
                 {filteredBudgets.map((b) => (
                   <tr key={b.id} className={cx("transition-colors duration-fast hover:bg-canvas/60", selectedIds.includes(b.id) && "bg-canvas")}>
-                    <td className="py-2 pl-4">
-                      <input
-                        type="checkbox"
-                        className="h-5 w-5 cursor-pointer accent-ink"
-                        checked={selectedIds.includes(b.id)}
-                        onChange={() => handleSelectOne(b.id)}
-                        aria-label={`Selecionar orçamento Nº ${b.display_id || "—"}`}
-                      />
+                    <td className="py-1 pl-2">
+                      <label className="grid h-11 w-11 cursor-pointer place-items-center rounded-field hover:bg-ink/5">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 cursor-pointer accent-ink"
+                          checked={selectedIds.includes(b.id)}
+                          onChange={() => handleSelectOne(b.id)}
+                          aria-label={`Selecionar orçamento Nº ${b.display_id || "—"}`}
+                        />
+                      </label>
                     </td>
                     <td className="num px-3 py-2">
                       <span className="block text-body font-bold text-ink">{b.display_id || "—"}</span>
                       <span className="block text-caption text-ink-soft">{shortDate(b.created_at)}</span>
                     </td>
-                    <td className="max-w-[16rem] px-3 py-2">
+                    <td className="max-w-[16rem] px-3 py-1">
                       <button
                         type="button"
                         onClick={() => setViewBudget(b)}
-                        className="block max-w-full truncate rounded-field text-left text-body font-bold text-ink underline-offset-4 hover:underline"
+                        className="block min-h-touch max-w-full truncate rounded-field py-2.5 text-left text-body font-bold text-ink underline-offset-4 hover:underline"
                       >
                         {b.client_name}
                       </button>

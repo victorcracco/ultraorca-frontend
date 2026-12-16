@@ -135,6 +135,13 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen bg-canvas font-sans text-ink">
+      {/* Primeiro Tab: pula o menu e vai direto para a tela */}
+      <a
+        href="#conteudo-app"
+        className="sr-only rounded-control bg-ink px-4 py-3 font-bold text-surface focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-toast"
+      >
+        Pular para o conteúdo
+      </a>
       {/* TRILHO LATERAL (desktop) */}
       <aside className="on-dark fixed z-header hidden h-full w-64 flex-col bg-ink md:flex">
         <div className="flex h-[4.5rem] items-center px-6">
@@ -180,7 +187,7 @@ export default function Layout() {
         </header>
 
         {/* CONTEÚDO */}
-        <main className="w-full flex-1 px-4 pt-5 pb-nav md:px-10 md:pb-12 md:pt-9">
+        <main id="conteudo-app" tabIndex={-1} className="w-full flex-1 px-4 pt-5 pb-nav focus:outline-none md:px-10 md:pb-12 md:pt-9">
           <div className="mx-auto w-full max-w-[70rem]">
             {/* A moldura fica na tela enquanto a página seguinte carrega */}
             <Suspense

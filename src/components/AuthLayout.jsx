@@ -29,7 +29,12 @@ export default function AuthLayout({ title, description, children, footer, back 
           <h1 className="text-heading text-ink md:text-display">{title}</h1>
           {description && <p className="mt-2 text-body text-ink-soft">{description}</p>}
           <div className="mt-7">{children}</div>
-          {footer && <div className="mt-7 border-t border-line pt-5 text-center text-body text-ink-soft">{footer}</div>}
+          {/* o link do rodapé (Entrar / Criar conta) ganha altura de toque sem sair da frase */}
+          {footer && (
+            <div className="mt-7 border-t border-line pt-5 text-center text-body text-ink-soft [&_a]:inline-flex [&_a]:min-h-touch [&_a]:items-center">
+              {footer}
+            </div>
+          )}
         </main>
       </div>
 

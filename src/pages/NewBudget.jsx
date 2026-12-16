@@ -578,6 +578,7 @@ export default function NewBudget() {
                   placeholder="Ex: João da Silva"
                   value={client}
                   autoComplete="off"
+                  role="combobox"
                   aria-autocomplete="list"
                   aria-controls="sugestoes-cliente"
                   aria-expanded={clientSuggestions.length > 0}
