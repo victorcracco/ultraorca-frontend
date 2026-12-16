@@ -7,7 +7,7 @@ const BASE = process.env.BASE_URL || "http://localhost:5173";
 const filtro = process.argv[2];
 const resultados = [];
 
-async function caso(nome, fn, { width = 390, setup } = {}) {
+async function caso(nome, fn, { width = 390, setup, loggedIn = true } = {}) {
   if (filtro && !nome.includes(filtro)) return;
   const context = await browser.newContext({
     viewport: { width, height: width < 700 ? 844 : 900 },
@@ -17,7 +17,7 @@ async function caso(nome, fn, { width = 390, setup } = {}) {
     acceptDownloads: true,
   });
   await context.route(/google\.com|gstatic\.com|viacep\.com\.br/, (r) => r.abort());
-  const state = await installSupabaseMock(context, { loggedIn: true });
+  const state = await installSupabaseMock(context, { loggedIn });
   setup?.(state);
   await context.addInitScript(() => localStorage.setItem("tutorial_v1_completed", "true"));
   const page = await context.newPage();
@@ -88,6 +88,36 @@ try {
     const botoes = page.getByRole("button", { name: "Enviar no WhatsApp" });
     esperar((await botoes.count()) === 1, "deveria haver um só botão visível de enviar");
   }, { width: 1280 });
+
+  const LINK7 = `${BASE}/orcamento/b0000000-0000-4000-8000-000000000007`;
+
+  await caso("link do cliente: aceitar registra e troca a faixa", async (page, state) => {
+    await page.goto(LINK7, { waitUntil: "networkidle" });
+    await page.getByText("Aguardando sua resposta").waitFor();
+    await page.getByRole("button", { name: "Aceitar orçamento" }).click();
+    await page.getByText("Você aceitou este orçamento").waitFor();
+    const b = state.budgets.find((x) => x.display_id === 7);
+    esperar(b.status === "accepted", "o aceite não chegou ao banco (status " + b.status + ")");
+  }, { loggedIn: false });
+
+  await caso("link do cliente: recusar pede confirmação", async (page, state) => {
+    await page.goto(LINK7, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Recusar", exact: true }).click();
+    await page.getByRole("alertdialog").waitFor();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Recusar" }).click();
+    await page.getByText("Você recusou este orçamento").waitFor();
+    esperar(state.budgets.find((x) => x.display_id === 7).status === "rejected", "a recusa não chegou ao banco");
+  }, { loggedIn: false });
+
+  await caso("link do cliente: selo e convite só no plano grátis", async (page, state) => {
+    await page.goto(LINK7, { waitUntil: "networkidle" });
+    esperar(await page.getByText("Orçamento gerado com").isVisible(), "grátis deveria mostrar o selo");
+    state.plan.is_pro = true;
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByText("Aguardando sua resposta").waitFor();
+    esperar((await page.getByText("Orçamento gerado com").count()) === 0, "Pro não deveria mostrar o selo");
+    esperar((await page.getByText("Criar minha conta grátis").count()) === 0, "Pro não deveria mostrar o convite");
+  }, { loggedIn: false });
 } finally {
   await browser.close();
 }
