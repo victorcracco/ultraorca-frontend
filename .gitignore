@@ -31,3 +31,6 @@ carousels/.env
 *.njsproj
 *.sln
 *.sw?
+
+# capturas de falha dos testes de fumaça
+tests/e2e/falha-*.png

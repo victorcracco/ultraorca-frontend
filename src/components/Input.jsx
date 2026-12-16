@@ -19,11 +19,11 @@ function useFieldIds(id) {
 }
 
 // Moldura comum: rótulo + controle + dica/erro.
-export function Field({ label, optional, hint, error, htmlFor, hintId, errorId, className, children }) {
+export function Field({ label, labelClassName, optional, hint, error, htmlFor, hintId, errorId, className, children }) {
   return (
     <div className={className}>
       {label && (
-        <label htmlFor={htmlFor} className={labelClass}>
+        <label htmlFor={htmlFor} className={cx(labelClass, labelClassName)}>
           {label}
           {optional && <span className="font-normal text-ink-soft"> (opcional)</span>}
         </label>
@@ -49,12 +49,12 @@ function describedBy(hint, error, hintId, errorId, extra) {
 }
 
 const Input = forwardRef(function Input(
-  { label, optional, hint, error, prefix, suffix, id, className, inputClassName, "aria-describedby": ariaDesc, ...rest },
+  { label, labelClassName, optional, hint, error, prefix, suffix, id, className, inputClassName, "aria-describedby": ariaDesc, ...rest },
   ref
 ) {
   const { fieldId, hintId, errorId } = useFieldIds(id);
   return (
-    <Field label={label} optional={optional} hint={hint} error={error} htmlFor={fieldId} hintId={hintId} errorId={errorId} className={className}>
+    <Field label={label} labelClassName={labelClassName} optional={optional} hint={hint} error={error} htmlFor={fieldId} hintId={hintId} errorId={errorId} className={className}>
       <div className="relative">
         {prefix && (
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-body text-ink-soft num" aria-hidden="true">
@@ -82,12 +82,12 @@ const Input = forwardRef(function Input(
 export default Input;
 
 export const Textarea = forwardRef(function Textarea(
-  { label, optional, hint, error, id, className, inputClassName, rows = 3, ...rest },
+  { label, labelClassName, optional, hint, error, id, className, inputClassName, rows = 3, ...rest },
   ref
 ) {
   const { fieldId, hintId, errorId } = useFieldIds(id);
   return (
-    <Field label={label} optional={optional} hint={hint} error={error} htmlFor={fieldId} hintId={hintId} errorId={errorId} className={className}>
+    <Field label={label} labelClassName={labelClassName} optional={optional} hint={hint} error={error} htmlFor={fieldId} hintId={hintId} errorId={errorId} className={className}>
       <textarea
         ref={ref}
         id={fieldId}
@@ -102,12 +102,12 @@ export const Textarea = forwardRef(function Textarea(
 });
 
 export const Select = forwardRef(function Select(
-  { label, optional, hint, error, id, className, inputClassName, children, ...rest },
+  { label, labelClassName, optional, hint, error, id, className, inputClassName, children, ...rest },
   ref
 ) {
   const { fieldId, hintId, errorId } = useFieldIds(id);
   return (
-    <Field label={label} optional={optional} hint={hint} error={error} htmlFor={fieldId} hintId={hintId} errorId={errorId} className={className}>
+    <Field label={label} labelClassName={labelClassName} optional={optional} hint={hint} error={error} htmlFor={fieldId} hintId={hintId} errorId={errorId} className={className}>
       <select
         ref={ref}
         id={fieldId}

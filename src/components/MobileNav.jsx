@@ -17,6 +17,8 @@ export default function MobileNav() {
 
   // Só aparece dentro da área "/app" (não no Login, Cadastro ou Landing Page).
   if (!path.startsWith("/app")) return null;
+  // No novo orçamento a barra do polegar (total + enviar) ocupa este lugar.
+  if (path === "/app/new-budget") return null;
 
   return (
     <nav

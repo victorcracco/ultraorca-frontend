@@ -1,0 +1,101 @@
+// Testes de fumaça dos fluxos que não podem quebrar, com o Supabase simulado.
+// Uso: node tests/e2e/smoke.mjs [filtro]   (precisa do servidor: npx vite --mode localsb --port 5173)
+import { chromium } from "playwright";
+import { installSupabaseMock } from "./support/supabase-mock.mjs";
+
+const BASE = process.env.BASE_URL || "http://localhost:5173";
+const filtro = process.argv[2];
+const resultados = [];
+
+async function caso(nome, fn, { width = 390, setup } = {}) {
+  if (filtro && !nome.includes(filtro)) return;
+  const context = await browser.newContext({
+    viewport: { width, height: width < 700 ? 844 : 900 },
+    serviceWorkers: "block",
+    locale: "pt-BR",
+    timezoneId: "America/Sao_Paulo",
+    acceptDownloads: true,
+  });
+  await context.route(/google\.com|gstatic\.com|viacep\.com\.br/, (r) => r.abort());
+  const state = await installSupabaseMock(context, { loggedIn: true });
+  setup?.(state);
+  await context.addInitScript(() => localStorage.setItem("tutorial_v1_completed", "true"));
+  const page = await context.newPage();
+  const erros = [];
+  page.on("pageerror", (e) => erros.push(e.message));
+  try {
+    await fn(page, state, context);
+    if (erros.length) throw new Error("erro na página: " + erros[0]);
+    resultados.push([nome, "ok"]);
+  } catch (e) {
+    resultados.push([nome, "FALHOU: " + e.message.split("\n")[0]]);
+    await page.screenshot({ path: `tests/e2e/falha-${nome.replace(/\W+/g, "-")}.png` }).catch(() => {});
+  } finally {
+    await context.close();
+  }
+}
+
+const esperar = (cond, msg) => {
+  if (!cond) throw new Error(msg);
+};
+
+const browser = await chromium.launch();
+try {
+  await caso("novo orçamento: PDF salva antes e link abre a folha", async (page, state) => {
+    const antes = state.plan.used_this_month;
+    await page.goto(`${BASE}/app/new-budget`, { waitUntil: "networkidle" });
+    await page.getByLabel("Nome do cliente").fill("Cliente do Teste");
+    await page.getByLabel("WhatsApp do cliente").fill("(14) 91234-5678");
+    await page.getByRole("button", { name: "Adicionar item" }).click();
+    await page.getByLabel("Descrição do serviço ou produto").fill("Troca de tomada");
+    await page.getByLabel("Preço unitário").fill("90");
+    esperar(await page.getByText("R$ 90,00").first().isVisible(), "total não atualizou");
+
+    const download = page.waitForEvent("download", { timeout: 20000 });
+    await page.getByRole("button", { name: "Gerar PDF" }).click();
+    const arquivo = await download;
+    esperar(/\.pdf$/i.test(arquivo.suggestedFilename()), "o arquivo baixado não é PDF");
+    esperar(state.plan.used_this_month === antes + 1, "o orçamento não foi salvo antes do PDF");
+
+    await page.getByRole("button", { name: "Enviar no WhatsApp" }).click();
+    await page.getByRole("dialog", { name: "Link do orçamento pronto" }).waitFor();
+    esperar(state.plan.used_this_month === antes + 1, "gerar o link criou um orçamento a mais");
+    const pedido = page.waitForEvent("popup");
+    await page.getByRole("button", { name: /Abrir conversa com Cliente/ }).click();
+    const zap = await pedido;
+    esperar(zap.url().includes("5514912345678"), "o WhatsApp não abriu a conversa do cliente: " + zap.url());
+  });
+
+  await caso("novo orçamento: 6º grátis mostra o cartão de limite", async (page) => {
+    await page.goto(`${BASE}/app/new-budget`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Limite do plano grátis" }).first().waitFor();
+    esperar(await page.getByRole("link", { name: "Assinar o Pro" }).first().isVisible(), "sem o botão Assinar o Pro");
+  }, { setup: (s) => { s.plan.used_this_month = s.plan.free_limit; } });
+
+  await caso("novo orçamento: limite também aparece ao salvar o 6º", async (page, state) => {
+    await page.goto(`${BASE}/app/new-budget`, { waitUntil: "networkidle" });
+    state.plan.used_this_month = state.plan.free_limit; // outro aparelho usou o último
+    await page.getByLabel("Nome do cliente").fill("Cliente Seis");
+    await page.getByRole("button", { name: "Adicionar item" }).click();
+    await page.getByLabel("Descrição do serviço ou produto").fill("Visita");
+    await page.getByLabel("Preço unitário").fill("50");
+    await page.getByRole("button", { name: "Salvar sem enviar" }).click();
+    await page.getByRole("heading", { name: "Limite do plano grátis" }).first().waitFor();
+  });
+
+  await caso("novo orçamento: no desktop a ação principal fica na coluna", async (page) => {
+    await page.goto(`${BASE}/app/new-budget`, { waitUntil: "networkidle" });
+    const botoes = page.getByRole("button", { name: "Enviar no WhatsApp" });
+    esperar((await botoes.count()) === 1, "deveria haver um só botão visível de enviar");
+  }, { width: 1280 });
+} finally {
+  await browser.close();
+}
+
+let falhas = 0;
+for (const [nome, r] of resultados) {
+  if (r !== "ok") falhas++;
+  console.log(`${r === "ok" ? "✓" : "✗"} ${nome}${r === "ok" ? "" : " — " + r}`);
+}
+console.log(`\n${resultados.length - falhas} de ${resultados.length} passaram`);
+process.exit(falhas ? 1 : 0);

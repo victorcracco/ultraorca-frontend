@@ -25,6 +25,8 @@ try {
     await context.route(/google\.com|gstatic\.com|viacep\.com\.br/, (r) => r.abort());
     const state = await installSupabaseMock(context, { loggedIn: true });
     if (tour) state.profile.onboarding_completed = false;
+    if (flags.includes("--limite")) state.plan.used_this_month = state.plan.free_limit; // plano grátis no limite
+    if (flags.includes("--pro")) state.plan.is_pro = true;
     if (!tour) await context.addInitScript(() => localStorage.setItem("tutorial_v1_completed", "true"));
     const page = await context.newPage();
     const erros = [];
@@ -40,6 +42,9 @@ try {
         await page.waitForTimeout(450);
       }
     }
+    // --down=N rola N pixels depois dos cliques (para ver o que abriu mais abaixo)
+    const desce = Number(flags.find((x) => x.startsWith("--down="))?.slice(7) || 0);
+    if (desce) { await page.mouse.wheel(0, desce); await page.waitForTimeout(400); }
     const sufixo = clique ? "-" + clique.replace(/[^a-z0-9]+/gi, "").slice(0, 16) : tour ? "-tour" : "";
     const nome = `${rota.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "raiz"}${sufixo}-${w}.png`;
     await page.screenshot({ path: resolve(saida, nome), fullPage: full });

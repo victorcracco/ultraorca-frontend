@@ -1,6 +1,18 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
+import {
+  Plus, Calculator, Trash2, ChevronDown, FileDown, MessageSquareText, Save, Copy, Check,
+  ExternalLink, History, Lock, RotateCcw, TriangleAlert, LoaderCircle, CircleCheck,
+} from "lucide-react";
 import ProductSelector from "../components/ProductSelector";
+import Header from "../components/Header";
+import Button from "../components/Button";
+import { IconButton } from "../components/Button";
+import Input, { Select } from "../components/Input";
+import Sheet from "../components/Sheet";
+import WhatsAppIcon from "../components/icons/WhatsAppIcon";
+import { money } from "../utils/format";
+import { cx } from "../utils/cx";
 import { supabase } from "../services/supabase";
 import { saveBudget, getBudgetById, toggleBudgetPublic, getMyPlan, isFreeLimitError, FREE_MONTHLY_LIMIT } from "../services/budgetService";
 import { useToast } from "../components/Toast";
@@ -13,7 +25,7 @@ export default function NewBudget() {
   const navigate = useNavigate();
   const toast = useToast();
   const editId = searchParams.get("id");
-  const [confirmModal, setConfirmModal] = useState({ open: false, message: "", onConfirm: null });
+  const [confirmModal, setConfirmModal] = useState({ open: false, message: "", onConfirm: null, confirmLabel: "Confirmar" });
 
   // --- ESTADOS DO ORÇAMENTO ---
   const [budgetId, setBudgetId] = useState(null);
@@ -45,6 +57,11 @@ export default function NewBudget() {
   const [isVerifying, setIsVerifying] = useState(true);
 
   const [draftRestored, setDraftRestored] = useState(false);
+
+  // --- APRESENTAÇÃO ---
+  const [showDocOptions, setShowDocOptions] = useState(false); // "Como o documento sai" começa fechado
+  const [linkSheetOpen, setLinkSheetOpen] = useState(false);
+  const [lastAddedId, setLastAddedId] = useState(null); // foca o item manual recém-criado
 
   // --- PLANO: grátis tem até 5 orçamentos novos por mês ---
   const [plan, setPlan] = useState(null);
@@ -220,6 +237,7 @@ export default function NewBudget() {
     setConfirmModal({
       open: true,
       message: confirmMsg,
+      confirmLabel: editId ? "Criar novo" : "Limpar",
       onConfirm: () => {
         setClient("");
         setClientAddress("");
@@ -230,14 +248,16 @@ export default function NewBudget() {
         setSaveFeedback("");
         localStorage.removeItem("budget_draft");
         navigate("/app/new-budget", { replace: true });
-        setConfirmModal({ open: false, message: "", onConfirm: null });
+        setConfirmModal({ open: false, message: "", onConfirm: null, confirmLabel: "Confirmar" });
       }
     });
   };
 
 
   function addEmptyItem() {
-    setItems([...items, { id: crypto.randomUUID(), description: "", quantity: 1, price: "" }]);
+    const id = crypto.randomUUID();
+    setItems([...items, { id, description: "", quantity: 1, price: "" }]);
+    setLastAddedId(id);
   }
 
   function updateItem(id, field, value) {
@@ -301,8 +321,9 @@ export default function NewBudget() {
     window.open(whatsappLink(clientPhone, message), '_blank');
   };
 
-  const handleGenerateLink = async () => {
-    if (!validateForm()) return;
+  // Salva, publica e devolve o link (ou null se deu errado).
+  const handleGenerateLink = async ({ quiet = false } = {}) => {
+    if (!validateForm()) return null;
     setLoadingLink(true);
     try {
       // Salva primeiro se ainda não foi salvo
@@ -318,14 +339,29 @@ export default function NewBudget() {
       await toggleBudgetPublic(id, true);
       const link = `${window.location.origin}/orcamento/${id}`;
       setPublicLink(link);
-      toast.success("Link gerado e orçamento salvo!");
+      if (!quiet) toast.success("Link gerado e orçamento salvo!");
       refreshPlan();
+      return link;
     } catch (error) {
       if (isFreeLimitError(error)) handleLimitError();
-      else toast.error("Erro ao gerar o link. Tente novamente.");
+      else toast.error("Não deu para gerar o link. Confira a internet e tente de novo.");
+      return null;
     } finally {
       setLoadingLink(false);
     }
+  };
+
+  // Botão principal: salva, gera o link e mostra a folha com o envio.
+  const handleSendWhatsApp = async () => {
+    const link = await handleGenerateLink({ quiet: true });
+    if (link) setLinkSheetOpen(true);
+  };
+
+  // Com o WhatsApp do cliente, abre a conversa dele; sem o número, o WhatsApp pede o contato.
+  const openLinkInWhatsApp = () => {
+    if (!publicLink) return;
+    const text = `Olá, ${client}! Segue o link do seu orçamento para análise:\n${publicLink}\n\nPelo link você pode aceitar ou recusar a proposta.`;
+    window.open(whatsappLink(clientPhone, text), "_blank");
   };
 
   const handleCopyLink = async () => {
@@ -383,7 +419,7 @@ export default function NewBudget() {
       toast.success("PDF gerado com sucesso!");
     } catch (error) {
       console.error("Erro PDF:", error);
-      toast.error("Erro ao gerar o PDF. Verifique os dados e tente novamente.");
+      toast.error("Não deu para gerar o PDF. Confira os itens e tente de novo.");
     } finally {
       setLoadingPDF(false);
     }
@@ -411,7 +447,7 @@ export default function NewBudget() {
     } catch (error) {
       console.error("Erro save:", error);
       if (isFreeLimitError(error)) handleLimitError();
-      else toast.error("Erro ao salvar. Tente novamente.");
+      else toast.error("Não deu para salvar. Confira a internet e tente de novo.");
     } finally {
       setLoadingSave(false);
     }
@@ -421,251 +457,245 @@ export default function NewBudget() {
   // 5. RENDERIZAÇÃO
   // ==================================================================================
 
-  // Tela de Carregamento Inicial (Evita mostrar tela errada)
+  const LAYOUTS = [
+    { value: "modern", nome: "Moderno" },
+    { value: "executive", nome: "Executivo" },
+    { value: "minimal", nome: "Clean" },
+    { value: "classic", nome: "Clássico" },
+  ];
+  const layoutNome = LAYOUTS.find((l) => l.value === layout)?.nome || "Moderno";
+  const isEditing = !!(editId || budgetId);
+  const showLimit = limitReached && !editId && !budgetId;
+  const missingCompany = !companyData?.nomeEmpresa && !companyData?.company_name;
+
+  // Tela de carregamento inicial (evita mostrar a tela errada)
   if (isVerifying) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 pb-20">
-        <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 flex flex-col items-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-100 border-t-blue-600 mb-4"></div>
-          <h2 className="text-lg font-bold text-gray-800">Verificando Conta...</h2>
-        </div>
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-ink-soft" role="status">
+        <LoaderCircle size={32} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+        <span className="text-label">Abrindo o orçamento…</span>
       </div>
     );
   }
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 py-5 md:p-6 relative pb-24">
+  const sendLabel = "Enviar no WhatsApp";
 
+  // Ações de envio (desktop na coluna da direita; celular no fim da página)
+  const outrasFormas = (
+    <div className="space-y-3">
+      <p className="text-label text-ink">Outras formas de enviar</p>
+      <Button variant="secondary" block icon={FileDown} loading={loadingPDF} onClick={handleGeneratePDF}>
+        {loadingPDF ? "Gerando PDF…" : "Gerar PDF"}
+      </Button>
+      <Button variant="secondary" block icon={MessageSquareText} onClick={handleShareWhatsApp}>
+        Enviar como texto no WhatsApp
+      </Button>
+      <Button variant="ghost" block icon={Save} loading={loadingSave} onClick={handleSaveBudget}>
+        {isEditing ? "Salvar alterações" : "Salvar sem enviar"}
+      </Button>
+      {saveFeedback && (
+        <p role="status" className="flex items-center justify-center gap-2 text-label text-accent">
+          <CircleCheck size={20} strokeWidth={2.25} aria-hidden="true" />
+          {saveFeedback}
+        </p>
+      )}
+    </div>
+  );
+
+  const limitCard = (
+    <div className="panel border-warning/40 px-5 py-6 text-center">
+      <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-control bg-warning-soft text-warning-ink">
+        <Lock size={28} strokeWidth={2} aria-hidden="true" />
+      </span>
+      <h3 className="text-title text-ink">Limite do plano grátis</h3>
+      <p className="mt-2 text-body text-ink-soft">
+        Você já criou {FREE_MONTHLY_LIMIT} orçamentos este mês. Com o Pro, por R$ 19,90/mês, você cria quantos quiser e o PDF sai sem o selo do UltraOrça.
+      </p>
+      <Button to="/app/subscription" size="lg" block className="mt-5">
+        Assinar o Pro
+      </Button>
+      <p className="mt-3 text-caption text-ink-soft">Seus orçamentos antigos continuam disponíveis para editar e enviar.</p>
+    </div>
+  );
+
+  return (
+    <div className="pb-24 lg:pb-0">
       <ConfirmModal
         open={confirmModal.open}
         message={confirmModal.message}
+        confirmLabel={confirmModal.confirmLabel}
+        danger
         onConfirm={confirmModal.onConfirm}
-        onCancel={() => setConfirmModal({ open: false, message: "", onConfirm: null })}
+        onCancel={() => setConfirmModal({ open: false, message: "", onConfirm: null, confirmLabel: "Confirmar" })}
       />
 
+      <Header
+        back={{ to: "/app", label: "Início" }}
+        title={
+          <>
+            {isEditing ? "Editar orçamento" : "Novo orçamento"}
+            {displayId && <span className="num ml-3 align-middle text-title font-bold text-ink-soft">Nº {displayId}</span>}
+          </>
+        }
+        actions={
+          <Button variant="ghost" size="sm" icon={RotateCcw} onClick={handleClearForm}>
+            {isEditing ? "Criar outro" : "Limpar tudo"}
+          </Button>
+        }
+      />
 
-      {/* Banner de rascunho restaurado */}
+      {/* Rascunho restaurado */}
       {draftRestored && (
-        <div className="flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium px-4 py-3 rounded-xl mb-4">
-          <span className="flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Rascunho anterior restaurado automaticamente.
+        <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-control bg-warning-soft py-2 pl-4 pr-2 text-warning-ink">
+          <span className="flex min-h-touch flex-1 items-center gap-2 text-body font-semibold">
+            <History size={20} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
+            Continuamos de onde você parou.
           </span>
           <button
+            type="button"
             onClick={() => {
               setClient(""); setClientAddress(""); setItems([]);
               localStorage.removeItem("budget_draft");
               setDraftRestored(false);
             }}
-            className="text-amber-600 hover:text-amber-800 font-bold text-xs underline whitespace-nowrap"
+            className="min-h-touch rounded-field px-3 text-label underline underline-offset-4 hover:bg-warning/10"
           >
-            Limpar e começar do zero
+            Começar do zero
           </button>
         </div>
       )}
 
-      {/* Cabeçalho */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate("/app")} className="text-gray-500 hover:text-gray-700 transition">&larr; Voltar</button>
-          <h1 className="text-3xl font-bold text-gray-800">
-            {editId || budgetId ? "Editar Orçamento" : "Novo Orçamento"}
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button onClick={handleClearForm} className="flex items-center gap-2 bg-white border border-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm font-bold hover:bg-red-50 hover:text-red-600 transition shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-            Limpar / Novo
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        {/* --- COLUNA ESQUERDA: FORMULÁRIO --- */}
-        <div className="lg:col-span-2 space-y-5 order-1">
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-            <h2 className="text-lg font-bold text-gray-700 mb-4 border-b pb-2">1. Cliente</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nome *</label>
-                <div className="relative">
-                  <input
-                    className={`w-full p-2.5 border rounded-lg outline-none focus:border-blue-500 transition`}
-                    placeholder="Ex: João da Silva"
-                    value={client}
-                    autoComplete="off"
-                    onChange={(e) => handleClientChange(e.target.value)}
-                    onBlur={() => setTimeout(() => setClientSuggestions([]), 200)}
-                  />
-                  {clientSuggestions.length > 0 && (
-                    <ul className="absolute z-20 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                      {clientSuggestions.map((c) => (
-                        <li key={c.id}>
-                          <button type="button" onMouseDown={() => pickClient(c)} className="w-full text-left px-3 py-2 hover:bg-blue-50">
-                            <span className="font-semibold text-gray-800">{c.name}</span>
-                            {c.phone && <span className="text-xs text-gray-400 ml-2">{c.phone}</span>}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">WhatsApp do cliente</label>
-                <input
-                  className={`w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:border-blue-500 transition`}
-                  placeholder="(14) 99999-9999"
-                  inputMode="tel"
-                  value={clientPhone}
-                  onChange={(e) => setClientPhone(e.target.value)}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
+        {/* --- FORMULÁRIO --- */}
+        <div className="min-w-0 space-y-5">
+          {/* 1. Cliente */}
+          <section aria-labelledby="sec-cliente" className="panel p-5">
+            <h2 id="sec-cliente" className="mb-4 text-title text-ink">Cliente</h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="relative md:col-span-2">
+                <Input
+                  label="Nome do cliente"
+                  placeholder="Ex: João da Silva"
+                  value={client}
+                  autoComplete="off"
+                  aria-autocomplete="list"
+                  aria-controls="sugestoes-cliente"
+                  aria-expanded={clientSuggestions.length > 0}
+                  onChange={(e) => handleClientChange(e.target.value)}
+                  onBlur={() => setTimeout(() => setClientSuggestions([]), 200)}
                 />
+                {clientSuggestions.length > 0 && (
+                  <ul
+                    id="sugestoes-cliente"
+                    aria-label="Clientes já cadastrados"
+                    className="absolute inset-x-0 top-full z-sticky mt-1 max-h-64 overflow-y-auto rounded-control border border-line bg-surface py-1 shadow-raise"
+                  >
+                    {clientSuggestions.map((c) => (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          onMouseDown={() => pickClient(c)}
+                          className="flex min-h-touch w-full items-baseline justify-between gap-3 px-4 py-2 text-left hover:bg-canvas"
+                        >
+                          <span className="text-body font-semibold text-ink">{c.name}</span>
+                          {c.phone && <span className="num text-caption text-ink-soft">{c.phone}</span>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Endereço</label>
-                <input
-                  className={`w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:border-blue-500 transition`}
-                  placeholder="Rua, Bairro..."
-                  value={clientAddress}
-                  onChange={(e) => setClientAddress(e.target.value)}
-                />
-              </div>
+              <Input
+                label="WhatsApp do cliente"
+                optional
+                hint="Com o número, o envio já abre a conversa com ele."
+                placeholder="(14) 99999-9999"
+                inputMode="tel"
+                autoComplete="off"
+                value={clientPhone}
+                onChange={(e) => setClientPhone(e.target.value)}
+              />
+              <Input
+                label="Endereço"
+                optional
+                placeholder="Rua, número, bairro"
+                value={clientAddress}
+                onChange={(e) => setClientAddress(e.target.value)}
+              />
             </div>
-          </div>
+          </section>
 
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-            <h2 className="text-lg font-bold text-gray-700 mb-4 border-b pb-2">2. Itens</h2>
-            <div className="mb-6 bg-gray-50 p-4 rounded-lg border border-dashed border-gray-300">
-              <label className="block text-sm font-medium text-gray-600 mb-2">Item rápido:</label>
-              <ProductSelector products={products} onSelect={handleProductSelect} />
-            </div>
+          {/* 2. Itens */}
+          <section aria-labelledby="sec-itens" className="panel p-5">
+            <h2 id="sec-itens" className="mb-4 text-title text-ink">Itens</h2>
+            <ProductSelector products={products} onSelect={handleProductSelect} />
 
-            {/* Cabeçalho das colunas (só desktop) */}
-            {items.length > 0 && (
-              <div className="hidden md:flex gap-3 items-center px-3 pb-1">
-                <span className="w-6" />
-                <div className="flex-grow">
-                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Descrição</span>
-                </div>
-                <div className="w-24 text-center">
-                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Qtd</span>
-                </div>
-                <div className="w-32 text-right">
-                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Preço Unit.</span>
-                </div>
-                <div className="w-20 text-right">
-                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Subtotal</span>
-                </div>
-                <div className="w-9" />
-              </div>
-            )}
-
-            <div className="space-y-3">
-              {items.map((item, index) => {
-                const lineTotal = (Number(item.quantity) || 0) * (Number(item.price) || 0);
-                return (
-                  <div key={item.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                    {/* Número do item */}
-                    <div className="flex items-center gap-2 px-3 pt-2.5 md:hidden">
-                      <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">Item {index + 1}</span>
-                      <button onClick={() => removeItem(item.id)} className="ml-auto text-gray-300 hover:text-red-500 p-1 transition">
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                      </button>
-                    </div>
-                    {/* Mobile: layout em grid */}
-                    <div className="md:hidden grid grid-cols-2 gap-2 p-3 pt-1.5">
-                      <div className="col-span-2">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Descrição do serviço / produto</label>
-                        <input
-                          className="w-full p-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-blue-500 bg-gray-50"
+            {items.length === 0 ? (
+              <p className="mt-5 rounded-field border border-dashed border-line-strong px-4 py-6 text-center text-body text-ink-soft">
+                Nenhum item ainda. Escolha um produto acima ou adicione um item.
+              </p>
+            ) : (
+              <>
+                <ol className="mt-5 divide-y divide-dashed divide-line-strong border-y border-dashed border-line-strong">
+                  {items.map((item, index) => {
+                    const lineTotal = (Number(item.quantity) || 0) * (Number(item.price) || 0);
+                    const n = index + 1;
+                    return (
+                      <li key={item.id} className="space-y-3 py-4">
+                        <div className="-mb-1 flex items-center justify-between">
+                          <span className="text-label text-ink">Item {n}</span>
+                          <IconButton icon={Trash2} label={`Remover item ${n}`} className="-mr-2 text-ink-soft hover:text-danger" onClick={() => removeItem(item.id)} />
+                        </div>
+                        <Input
+                          label="Descrição do serviço ou produto"
                           placeholder="Ex: Instalação elétrica"
                           value={item.description}
+                          autoFocus={item.id === lastAddedId}
                           onChange={(e) => updateItem(item.id, "description", e.target.value)}
                         />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Quantidade</label>
-                        <input
-                          type="number"
-                          min="1"
-                          className="w-full p-2.5 border border-gray-200 rounded-lg text-sm text-center outline-none focus:border-blue-500 bg-gray-50"
-                          value={item.quantity}
-                          onChange={(e) => updateItem(item.id, "quantity", e.target.value)}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Preço unitário (R$)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          className="w-full p-2.5 border border-gray-200 rounded-lg text-sm text-right outline-none focus:border-blue-500 bg-gray-50"
-                          placeholder="0,00"
-                          value={item.price}
-                          onChange={(e) => updateItem(item.id, "price", e.target.value)}
-                        />
-                      </div>
-                      {lineTotal > 0 && (
-                        <div className="col-span-2 bg-blue-50 rounded-lg px-3 py-2 flex justify-between items-center">
-                          <span className="text-xs text-blue-500 font-medium">Subtotal</span>
-                          <span className="text-sm font-bold text-blue-700">
-                            {lineTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                          </span>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[6rem_10rem_minmax(0,1fr)] sm:items-end">
+                          <Input
+                            label="Quantidade"
+                            type="number"
+                            inputMode="numeric"
+                            min="1"
+                            inputClassName="num text-center"
+                            value={item.quantity}
+                            onChange={(e) => updateItem(item.id, "quantity", e.target.value)}
+                          />
+                          <Input
+                            label="Preço unitário"
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.01"
+                            prefix="R$"
+                            placeholder="0,00"
+                            inputClassName="num text-right"
+                            value={item.price}
+                            onChange={(e) => updateItem(item.id, "price", e.target.value)}
+                          />
+                          <p className="col-span-2 flex items-baseline justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end sm:justify-end sm:gap-0 sm:pb-3">
+                            <span className="text-caption text-ink-soft">Subtotal</span>
+                            <span className={cx("num text-body font-bold", lineTotal > 0 ? "text-ink" : "text-ink-soft")}>
+                              {lineTotal > 0 ? money(lineTotal) : "—"}
+                            </span>
+                          </p>
                         </div>
-                      )}
-                    </div>
-                    {/* Desktop: layout em linha */}
-                    <div className="hidden md:flex gap-3 items-center p-3">
-                      <span className="text-gray-300 text-xs w-6 text-center font-bold">{index + 1}</span>
-                      <div className="flex-grow">
-                        <input
-                          className="w-full p-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-blue-500 bg-gray-50"
-                          placeholder="Descrição do serviço ou produto"
-                          value={item.description}
-                          onChange={(e) => updateItem(item.id, "description", e.target.value)}
-                        />
-                      </div>
-                      <div className="w-24">
-                        <input
-                          type="number"
-                          min="1"
-                          className="w-full p-2 border border-gray-200 rounded-lg text-sm text-center outline-none focus:border-blue-500 bg-gray-50"
-                          value={item.quantity}
-                          onChange={(e) => updateItem(item.id, "quantity", e.target.value)}
-                        />
-                      </div>
-                      <div className="w-32">
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          className="w-full p-2 border border-gray-200 rounded-lg text-sm text-right outline-none focus:border-blue-500 bg-gray-50"
-                          placeholder="0,00"
-                          value={item.price}
-                          onChange={(e) => updateItem(item.id, "price", e.target.value)}
-                        />
-                      </div>
-                      <div className="w-20 text-right">
-                        <span className="text-sm font-semibold text-gray-500">
-                          {lineTotal > 0 ? lineTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
-                        </span>
-                      </div>
-                      <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition">
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            )}
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={addEmptyItem} className="flex items-center gap-2 text-sm font-semibold text-blue-600 hover:bg-blue-50 px-3 py-2 rounded transition">+ Item Manual</button>
-              <button onClick={() => setShowCalculator(true)} className="flex items-center gap-2 text-sm font-semibold text-green-700 hover:bg-green-50 px-3 py-2 rounded transition">🧮 Calcular preço</button>
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Button variant="secondary" icon={Plus} onClick={addEmptyItem}>
+                Adicionar item
+              </Button>
+              <Button variant="ghost" icon={Calculator} onClick={() => setShowCalculator(true)}>
+                Calcular preço
+              </Button>
             </div>
             {showCalculator && (
               <PriceCalculator
@@ -677,193 +707,238 @@ export default function NewBudget() {
                 }}
               />
             )}
-          </div>
-        </div>
+          </section>
 
-        {/* --- COLUNA DIREITA: RESUMO E AÇÕES --- */}
-        <div className="lg:col-span-1 order-2">
-          <div className="bg-white p-5 rounded-xl shadow-lg border border-gray-200 lg:sticky lg:top-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-6">Total: {total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</h2>
+          {/* 3. Como o documento sai (fechado por padrão) */}
+          {!showLimit && (
+            <section className="panel">
+              <button
+                type="button"
+                aria-expanded={showDocOptions}
+                aria-controls="opcoes-documento"
+                onClick={() => setShowDocOptions((v) => !v)}
+                className="flex min-h-[4.5rem] w-full items-center gap-4 rounded-sheet px-5 text-left hover:bg-canvas/60"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-title text-ink">Como o documento sai</span>
+                  <span className="mt-0.5 flex items-center gap-2 text-caption text-ink-soft">
+                    <span className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-line" style={{ backgroundColor: primaryColor }} aria-hidden="true" />
+                    Modelo {layoutNome} · vale por {validityDays} dias
+                  </span>
+                </span>
+                <ChevronDown
+                  size={24}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className={cx("shrink-0 text-ink transition-transform duration-base ease-out", showDocOptions && "rotate-180")}
+                />
+              </button>
 
-            {saveFeedback && <div className="bg-green-100 text-green-700 text-sm p-3 rounded mb-4 text-center font-bold animate-fade-in-down">{saveFeedback}</div>}
+              {showDocOptions && (
+                <div id="opcoes-documento" className="space-y-6 border-t border-line px-5 pb-6 pt-5">
+                  <fieldset>
+                    <legend className="mb-2 text-label text-ink">Modelo do PDF</legend>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {LAYOUTS.map((l) => (
+                        <label
+                          key={l.value}
+                          className={cx(
+                            "flex cursor-pointer flex-col gap-2 rounded-control border-[1.5px] p-3 transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-ink",
+                            layout === l.value ? "border-ink bg-canvas" : "border-line hover:border-line-strong"
+                          )}
+                        >
+                          <input type="radio" name="layout-pdf" value={l.value} checked={layout === l.value} onChange={() => setLayout(l.value)} className="sr-only" />
+                          {/* Miniatura do cabeçalho de cada modelo */}
+                          <span aria-hidden="true" className="flex h-7 flex-col justify-center gap-1">
+                            {l.value === "modern" && <span className="h-2 w-full rounded-full" style={{ backgroundColor: primaryColor }} />}
+                            {l.value === "executive" && <span className="h-5 w-full rounded-[3px] bg-ink" />}
+                            {l.value === "minimal" && <span className="h-1.5 w-1/2 rounded-full bg-line-strong" />}
+                            {l.value === "classic" && <span className="h-5 w-full border border-ink-soft" />}
+                          </span>
+                          <span className="flex items-center justify-between text-label text-ink">
+                            {l.nome}
+                            {layout === l.value && <Check size={18} strokeWidth={2.5} aria-hidden="true" />}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
 
-
-            {!isPro && plan && !editId && !budgetId && !limitReached && (
-              <p className="text-xs text-gray-500 mb-4 bg-gray-50 border border-gray-100 rounded-lg p-2 text-center">
-                Plano grátis: {Math.min(plan.used_this_month, FREE_MONTHLY_LIMIT)} de {FREE_MONTHLY_LIMIT} orçamentos usados este mês.{" "}
-                <Link to="/app/subscription" className="text-blue-600 font-bold underline">Conhecer o Pro</Link>
-              </p>
-            )}
-
-            {limitReached && !editId && !budgetId ? (
-              <div className="bg-orange-50 border-2 border-orange-200 rounded-xl p-6 text-center shadow-sm">
-                <div className="bg-orange-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">🔒</div>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">Limite do plano grátis</h3>
-                <p className="text-gray-600 text-sm mb-6">
-                  Você já criou {FREE_MONTHLY_LIMIT} orçamentos este mês. Com o Pro, por R$ 19,90/mês, você cria quantos quiser e o PDF sai sem o selo do UltraOrça.
-                </p>
-                <Link to="/app/subscription" className="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow-lg mb-2">
-                  Assinar o Pro
-                </Link>
-                <p className="text-xs text-gray-400">Seus orçamentos antigos continuam disponíveis para editar e enviar.</p>
-              </div>
-            ) : (
-              <>
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Modelo do PDF
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button onClick={() => setLayout("modern")} className={`p-3 rounded-lg border-2 text-left transition-all ${layout === "modern" ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-gray-200 hover:border-blue-300"}`}>
-                      <div className="h-2 w-full bg-blue-500 rounded-full mb-2"></div>
-                      <span className="text-xs font-bold text-gray-700">Moderno</span>
-                    </button>
-
-                    <button onClick={() => setLayout("executive")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "executive" ? "border-blue-600 bg-blue-50" : "border-gray-200"} hover:border-blue-300`}>
-                      <div className="h-4 w-full bg-gray-800 rounded mb-2"></div>
-                      <span className="text-xs font-bold text-gray-700">Executivo</span>
-                    </button>
-
-                    <button onClick={() => setLayout("minimal")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "minimal" ? "border-blue-600 bg-blue-50" : "border-gray-200"} hover:border-blue-300`}>
-                      <div className="h-2 w-1/2 bg-gray-300 rounded-full mb-2"></div>
-                      <span className="text-xs font-bold text-gray-700">Clean</span>
-                    </button>
-
-                    <button onClick={() => setLayout("classic")} className={`relative p-3 rounded-lg border-2 text-left transition-all ${layout === "classic" ? "border-blue-600 bg-blue-50" : "border-gray-200"} hover:border-blue-300`}>
-                      <div className="border border-gray-400 h-4 w-full mb-2 px-1"></div>
-                      <span className="text-xs font-bold text-gray-700">Clássico</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mb-6 space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Cor do Documento</label>
-                    <div className="flex flex-wrap gap-2 items-center">
+                  <fieldset>
+                    <legend className="mb-2 text-label text-ink">Cor do documento</legend>
+                    <div className="flex flex-wrap items-center gap-1">
                       {colorOptions.map((c) => (
                         <button
                           key={c.value}
+                          type="button"
+                          aria-label={c.name}
+                          aria-pressed={primaryColor === c.value}
                           title={c.name}
-                          className={`w-7 h-7 rounded-full border-2 transition hover:scale-110 ${primaryColor === c.value ? "border-gray-800 ring-2 ring-gray-300 ring-offset-1 scale-110" : "border-transparent"}`}
-                          style={{ backgroundColor: c.value }}
                           onClick={() => setPrimaryColor(c.value)}
-                        />
+                          className="grid min-h-touch min-w-touch place-items-center rounded-full"
+                        >
+                          <span
+                            className={cx(
+                              "grid h-9 w-9 place-items-center rounded-full text-surface ring-offset-2 transition-shadow duration-fast",
+                              primaryColor === c.value && "ring-[3px] ring-ink"
+                            )}
+                            style={{ backgroundColor: c.value }}
+                          >
+                            {primaryColor === c.value && <Check size={18} strokeWidth={3} aria-hidden="true" />}
+                          </span>
+                        </button>
                       ))}
-                      {/* Color picker customizado */}
-                      <label className="relative w-7 h-7 rounded-full border-2 border-dashed border-gray-300 hover:border-gray-400 cursor-pointer transition overflow-hidden flex items-center justify-center" title="Cor personalizada">
-                        <span className="text-gray-400 text-xs font-bold">+</span>
+                      <label
+                        className="relative grid min-h-touch min-w-touch cursor-pointer place-items-center rounded-full has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-ink"
+                        title="Outra cor"
+                      >
+                        <span className="grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-dashed border-line-strong text-ink-soft">
+                          <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
+                        </span>
                         <input
                           type="color"
-                          className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                          aria-label="Escolher outra cor"
+                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                           value={primaryColor}
                           onChange={(e) => setPrimaryColor(e.target.value)}
                         />
                       </label>
                     </div>
-                    <div className="mt-2 flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full border border-gray-200" style={{ backgroundColor: primaryColor }} />
-                      <span className="text-xs text-gray-400 font-mono">{primaryColor}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Validade</label>
-                    <select value={validityDays} onChange={(e) => setValidityDays(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg text-sm bg-white">
-                      <option value="7">7 dias</option>
-                      <option value="15">15 dias</option>
-                      <option value="30">30 dias</option>
-                    </select>
-                  </div>
+                  </fieldset>
+
+                  <Select label="Validade do orçamento" value={validityDays} onChange={(e) => setValidityDays(e.target.value)} className="max-w-xs">
+                    <option value="7">7 dias</option>
+                    <option value="15">15 dias</option>
+                    <option value="30">30 dias</option>
+                  </Select>
                 </div>
+              )}
+            </section>
+          )}
+        </div>
 
-                <div className="space-y-3">
-                  <button
-                    onClick={handleGenerateLink}
-                    disabled={loadingLink}
-                    className={`w-full py-4 px-6 rounded-xl font-bold text-white flex justify-center items-center gap-2 transition active:scale-95 ${loadingLink ? "bg-purple-400 cursor-not-allowed" : "bg-purple-600 hover:bg-purple-700"}`}
-                  >
-                    {loadingLink ? (
-                      <div className="animate-spin h-5 w-5 border-b-2 border-white rounded-full" />
-                    ) : (
-                      <>
-                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                        </svg>
-                        Gerar Link do Orçamento
-                      </>
-                    )}
-                  </button>
+        {/* --- COMPROVANTE E ENVIO --- */}
+        <aside aria-label="Resumo e envio" className="space-y-5 lg:sticky lg:top-6">
+          <div className="slip px-5 py-6">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-label text-ink-soft">Orçamento</span>
+              <span className="num text-caption text-ink-soft">{displayId ? `Nº ${displayId}` : "Nº —"}</span>
+            </div>
+            <p className={cx("mt-1 text-title break-words", client.trim() ? "text-ink" : "text-ink-soft")}>
+              {client.trim() || "Cliente sem nome"}
+            </p>
 
-                  {publicLink && (
-                    <div className="bg-purple-50 border border-purple-200 rounded-xl p-3 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs text-purple-700 font-mono truncate flex-1">{publicLink}</p>
-                        <button
-                          onClick={handleCopyLink}
-                          className={`shrink-0 text-xs font-bold px-3 py-1.5 rounded-lg transition ${linkCopied ? "bg-green-100 text-green-700" : "bg-purple-100 text-purple-700 hover:bg-purple-200"}`}
-                        >
-                          {linkCopied ? "✓ Copiado!" : "Copiar"}
-                        </button>
-                      </div>
-                      <button
-                        onClick={() => {
-                          const text = `Olá, ${client}! Segue o link do seu orçamento para análise:\n${publicLink}\n\nPelo link você pode aceitar ou recusar a proposta.`;
-                          window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
-                        }}
-                        className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white text-xs font-bold transition"
-                      >
-                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" /></svg>
-                        Enviar link no WhatsApp
-                      </button>
-                    </div>
-                  )}
-
-                  <button
-                    onClick={handleGeneratePDF}
-                    disabled={loadingPDF}
-                    className={`w-full py-4 px-6 rounded-xl font-bold text-white flex justify-center items-center gap-2 transition active:scale-95 ${loadingPDF ? "bg-blue-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"}`}
-                  >
-                    {loadingPDF ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                        </svg>
-                        Gerando PDF...
-                      </>
-                    ) : (
-                      <>
-                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                        Gerar PDF
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={handleShareWhatsApp}
-                    className="w-full py-4 px-6 rounded-xl font-bold text-white bg-green-500 hover:bg-green-600 flex justify-center items-center gap-2 transition active:scale-95"
-                  >
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" /></svg>
-                    Enviar Texto no Zap
-                  </button>
-
-                  <button
-                    onClick={handleSaveBudget}
-                    className="w-full py-3 px-6 rounded-xl font-semibold text-blue-600 border border-blue-200 hover:bg-blue-100 transition"
-                  >
-                    {loadingSave ? <div className="animate-spin h-5 w-5 border-b-2 border-blue-600 rounded-full mx-auto"></div> : (editId || budgetId ? "Salvar Alterações" : "Salvar no Histórico")}
-                  </button>
-                </div>
-
-                {!companyData?.nomeEmpresa && !companyData?.company_name && (
-                  <p className="text-xs text-yellow-600 mt-4 bg-yellow-50 p-2 rounded border border-yellow-100">
-                    ⚠ Seus dados de empresa estão incompletos. <Link to="/app/my-data" className="underline font-bold">Configurar</Link>.
-                  </p>
-                )}
-              </>
+            {items.length > 0 && (
+              <ul className="mt-4 divide-y divide-dashed divide-line-strong border-t border-dashed border-line-strong">
+                {items.map((item) => {
+                  const lineTotal = (Number(item.quantity) || 0) * (Number(item.price) || 0);
+                  return (
+                    <li key={item.id} className="flex items-baseline justify-between gap-3 py-2">
+                      <span className="min-w-0 text-body text-ink">
+                        <span className="break-words">{item.description.trim() || "Item sem descrição"}</span>
+                        {Number(item.quantity) > 1 && <span className="num text-caption text-ink-soft"> × {item.quantity}</span>}
+                      </span>
+                      <span className="num shrink-0 text-body text-ink">{money(lineTotal)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
+
+            <div className="mt-2 flex items-baseline justify-between gap-3 border-t-2 border-ink pt-3">
+              <span className="text-title text-ink">Total</span>
+              <span className="num text-amount-lg font-bold text-ink">{money(total)}</span>
+            </div>
+            <p className="mt-1 text-caption text-ink-soft">Vale por {validityDays} dias</p>
           </div>
+
+          {!isPro && plan && !editId && !budgetId && !limitReached && (
+            <p className="text-caption text-ink-soft">
+              Plano grátis: <span className="num">{Math.min(plan.used_this_month, FREE_MONTHLY_LIMIT)}</span> de{" "}
+              <span className="num">{FREE_MONTHLY_LIMIT}</span> orçamentos usados este mês.{" "}
+              <Link to="/app/subscription" className="font-semibold text-ink underline underline-offset-4">
+                Conhecer o Pro
+              </Link>
+            </p>
+          )}
+
+          {showLimit ? (
+            limitCard
+          ) : (
+            <>
+              <div className="hidden lg:block">
+                <Button size="lg" block icon={WhatsAppIcon} loading={loadingLink} onClick={handleSendWhatsApp}>
+                  {sendLabel}
+                </Button>
+                <p className="mt-2 text-caption text-ink-soft">O cliente recebe um link para ver o orçamento e aceitar.</p>
+              </div>
+              <div className="panel p-5 lg:border-0 lg:bg-transparent lg:p-0">{outrasFormas}</div>
+            </>
+          )}
+
+          {missingCompany && (
+            <p className="flex items-start gap-2 rounded-control bg-warning-soft px-4 py-3 text-body text-warning-ink">
+              <TriangleAlert size={20} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <span>
+                O orçamento sai sem o nome da sua empresa.{" "}
+                <Link to="/app/my-data" className="font-bold underline underline-offset-4">
+                  Preencher dados da empresa
+                </Link>
+              </span>
+            </p>
+          )}
+        </aside>
+      </div>
+
+      {/* --- BARRA DO POLEGAR (celular e tablet) --- */}
+      <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-line bg-surface px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
+        <div className="mx-auto max-w-xl">
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <span className="text-label text-ink-soft">Total</span>
+            <span className="num text-amount font-bold text-ink" aria-live="polite">
+              {money(total)}
+            </span>
+          </div>
+          {showLimit ? (
+            <Button to="/app/subscription" size="lg" block>
+              Assinar o Pro
+            </Button>
+          ) : (
+            <Button size="lg" block icon={WhatsAppIcon} loading={loadingLink} onClick={handleSendWhatsApp}>
+              {sendLabel}
+            </Button>
+          )}
         </div>
       </div>
+
+      {/* --- LINK PRONTO --- */}
+      <Sheet
+        open={linkSheetOpen && !!publicLink}
+        onClose={() => setLinkSheetOpen(false)}
+        title="Link do orçamento pronto"
+        description="O cliente abre o link, vê o orçamento e pode aceitar ou recusar."
+        size="sm"
+        footer={
+          <Button size="lg" block icon={WhatsAppIcon} onClick={openLinkInWhatsApp}>
+            {clientPhone.trim() ? `Abrir conversa com ${client.trim().split(" ")[0] || "o cliente"}` : "Escolher contato no WhatsApp"}
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 rounded-field border-[1.5px] border-line-strong bg-canvas py-1.5 pl-3.5 pr-1.5">
+            <p className="num min-w-0 flex-1 truncate text-caption text-ink">{publicLink}</p>
+            <Button variant={linkCopied ? "ghost" : "dark"} size="sm" icon={linkCopied ? Check : Copy} onClick={handleCopyLink}>
+              {linkCopied ? "Copiado" : "Copiar"}
+            </Button>
+          </div>
+          <Button variant="text" href={publicLink || undefined} target="_blank" rel="noopener noreferrer" icon={ExternalLink}>
+            Ver como o cliente vê
+          </Button>
+          {!clientPhone.trim() && (
+            <p className="text-caption text-ink-soft">Dica: com o WhatsApp do cliente preenchido, o botão já abre a conversa dele.</p>
+          )}
+        </div>
+      </Sheet>
     </div>
   );
 }
