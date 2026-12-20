@@ -1,59 +1,77 @@
-// Asaas e Supabase simulados para testar as funções de /api sem rede.
+// Mercado Pago e Supabase simulados para testar as funções de /api sem rede.
 // Troca o fetch global: toda chamada para os endereços abaixo é respondida aqui,
 // e qualquer outra falha na hora. Nenhuma chave de verdade é usada.
+import { createHmac } from "node:crypto";
 
 export const SUPABASE_URL = "http://supabase.teste";
-export const ASAAS_URL = "http://asaas.teste/v3";
-export const WEBHOOK_TOKEN = "token-webhook-teste";
+export const MP_URL = "http://mercadopago.teste";
+export const WEBHOOK_SECRET = "segredo-webhook-de-teste";
 export const USER = { id: "00000000-0000-4000-8000-000000000001", email: "eletricista.teste@exemplo.test" };
 export const TOKEN_VALIDO = "jwt-de-teste";
-// CPF de exemplo com dígitos verificadores certos (123.456.789-09), só para teste.
-export const CPF_TESTE = "123.456.789-09";
 
 // As funções leem o ambiente quando são importadas: isto precisa vir antes.
 process.env.SUPABASE_URL = SUPABASE_URL;
 process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-de-teste";
-process.env.ASAAS_URL = ASAAS_URL;
-process.env.ASAAS_API_KEY = "chave-asaas-de-teste";
-process.env.ASAAS_WEBHOOK_TOKEN = WEBHOOK_TOKEN;
+process.env.MP_API_URL = MP_URL;
+process.env.MP_ACCESS_TOKEN = "token-mp-de-teste";
+process.env.MP_WEBHOOK_SECRET = WEBHOOK_SECRET;
+delete process.env.SITE_URL;
+delete process.env.VERCEL_ENV;
+delete process.env.VERCEL_URL;
+
+export const INIT_POINT = "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=pre_teste";
 
 const estado = {
   subscriptions: [],
-  chamadasAsaas: [],
+  chamadasMp: [],
   falhaNoBanco: false,
-  asaas: {},
+  mp: {},
+  pagamentos: {},
+  assinaturas: {},
+  faturas: {},
+  falhaNoMp: false,
 };
 
-const HOJE = () => new Date().toISOString().split("T")[0];
-
-// Respostas padrão do Asaas; cada teste pode trocar uma delas.
-function asaasPadrao() {
+function mpPadrao() {
   return {
-    "POST /customers": () => ({ id: "cus_teste" }),
-    "GET /customers": () => ({ data: [{ id: "cus_existente" }] }),
-    "POST /subscriptions": () => ({ id: "sub_teste" }),
-    "GET /subscriptions/sub_teste/payments": () => ({ data: [{ invoiceUrl: "https://sandbox.asaas.com/i/teste", dueDate: HOJE() }] }),
-    "DELETE /subscriptions/sub_teste": () => ({ deleted: true, id: "sub_teste" }),
+    "POST /preapproval": () => ({ id: "pre_teste", init_point: INIT_POINT, status: "pending" }),
+    "POST /v1/payments": ({ corpo }) => ({
+      id: 2001,
+      status: "pending",
+      transaction_amount: corpo.transaction_amount,
+      point_of_interaction: {
+        transaction_data: {
+          qr_code: "00020126580014br.gov.bcb.pix-de-teste",
+          qr_code_base64: "iVBORw0KGgo-de-teste",
+          ticket_url: "https://www.mercadopago.com.br/payments/2001/ticket",
+        },
+      },
+    }),
+    "PUT /preapproval/pre_teste": ({ corpo }) => ({ id: "pre_teste", status: corpo.status }),
   };
 }
 
-export function reiniciar({ subscriptions = [] } = {}) {
+export function reiniciar({ subscriptions = [], pagamentos = {}, assinaturas = {}, faturas = {} } = {}) {
   estado.subscriptions = subscriptions.map((s) => ({ ...s }));
-  estado.chamadasAsaas = [];
+  estado.chamadasMp = [];
   estado.falhaNoBanco = false;
-  estado.asaas = asaasPadrao();
+  estado.falhaNoMp = false;
+  estado.mp = mpPadrao();
+  estado.pagamentos = pagamentos;
+  estado.assinaturas = assinaturas;
+  estado.faturas = faturas;
   return estado;
 }
 
-export function responderAsaas(rota, fn) {
-  estado.asaas[rota] = fn;
+// Troca a resposta de uma rota: fn recebe { corpo } e devolve [status, corpo] ou só o corpo (200).
+export function responderMp(rota, fn) {
+  estado.mp[rota] = fn;
 }
 
 export const banco = () => estado.subscriptions;
-export const chamadasAsaas = () => estado.chamadasAsaas;
-export function falharBanco() {
-  estado.falhaNoBanco = true;
-}
+export const chamadasMp = () => estado.chamadasMp;
+export const falharBanco = () => { estado.falhaNoBanco = true; };
+export const falharMp = () => { estado.falhaNoMp = true; };
 
 function resposta(status, corpo) {
   return new Response(corpo === undefined ? null : JSON.stringify(corpo), {
@@ -80,7 +98,7 @@ function filtrar(linhas, params) {
 function supabaseRest(url, method, headers, corpo) {
   const tabela = url.pathname.replace("/rest/v1/", "");
   if (tabela !== "subscriptions") return resposta(404, { message: `tabela ${tabela} não simulada` });
-  if (estado.falhaNoBanco && method !== "GET") return resposta(500, { message: "banco fora do ar (simulado)" });
+  if (estado.falhaNoBanco) return resposta(500, { message: "banco fora do ar (simulado)" });
 
   const objeto = (headers.get("accept") || "").includes("vnd.pgrst.object");
   if (method === "GET") {
@@ -89,7 +107,6 @@ function supabaseRest(url, method, headers, corpo) {
     return resposta(200, linhas);
   }
   if (method === "POST") {
-    // upsert com on_conflict=user_id
     const chave = url.searchParams.get("on_conflict") || "id";
     for (const linha of Array.isArray(corpo) ? corpo : [corpo]) {
       const existente = estado.subscriptions.find((s) => s[chave] === linha[chave]);
@@ -103,6 +120,28 @@ function supabaseRest(url, method, headers, corpo) {
     return resposta(204);
   }
   return resposta(405, { message: "método não simulado" });
+}
+
+function mercadoPago(url, method, headers, corpo) {
+  const caminho = url.pathname;
+  estado.chamadasMp.push({
+    method, caminho, corpo,
+    auth: headers.get("authorization"),
+    idempotencia: headers.get("x-idempotency-key"),
+  });
+  if (estado.falhaNoMp) return resposta(500, { message: "internal_error", error: "simulado" });
+
+  const fn = estado.mp[`${method} ${caminho}`];
+  if (fn) {
+    const r = fn({ corpo });
+    return Array.isArray(r) ? resposta(r[0], r[1]) : resposta(200, r);
+  }
+  if (method === "GET") {
+    const [, recurso, id] = /^\/(v1\/payments|preapproval|authorized_payments)\/(.+)$/.exec(caminho) || [];
+    const mapa = { "v1/payments": estado.pagamentos, preapproval: estado.assinaturas, authorized_payments: estado.faturas }[recurso];
+    if (mapa && mapa[id]) return resposta(200, mapa[id]);
+  }
+  return resposta(404, { message: "resource not found", error: "not_found", status: 404 });
 }
 
 globalThis.fetch = async (entrada, init = {}) => {
@@ -119,22 +158,18 @@ globalThis.fetch = async (entrada, init = {}) => {
     }
     if (url.pathname.startsWith("/rest/v1/")) return supabaseRest(url, method, headers, corpo);
   }
-
-  if (url.href.startsWith(ASAAS_URL)) {
-    const caminho = url.pathname.replace(new URL(ASAAS_URL).pathname, "");
-    estado.chamadasAsaas.push({ method, caminho, query: Object.fromEntries(url.searchParams), corpo, chave: headers.get("access_token") });
-    const fn = estado.asaas[`${method} ${caminho}`];
-    if (!fn) return resposta(404, { errors: [{ code: "not_found", description: `rota ${method} ${caminho} não simulada` }] });
-    return resposta(200, fn({ corpo, query: url.searchParams }));
-  }
+  if (url.origin === MP_URL) return mercadoPago(url, method, headers, corpo);
 
   throw new Error(`Chamada de rede inesperada no teste: ${method} ${url.href}`);
 };
 
 // Requisição e resposta no formato que a Vercel entrega às funções.
-export function requisicao({ method = "POST", token, headers = {}, body } = {}) {
+export function requisicao({ method = "POST", token, headers = {}, body, query = {} } = {}) {
+  const qs = new URLSearchParams(query).toString();
   return {
     method,
+    url: `/api/teste${qs ? `?${qs}` : ""}`,
+    query,
     headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
     body,
   };
@@ -159,6 +194,24 @@ export function respostaFalsa() {
     end() {
       return this;
     },
+  };
+}
+
+// Cabeçalhos de uma notificação assinada como o Mercado Pago faz.
+export function assinar({ dataId, requestId = "req-teste-1", ts = "1766150000", segredo = WEBHOOK_SECRET } = {}) {
+  let id = dataId;
+  if (id && /^[a-z0-9]+$/i.test(id)) id = id.toLowerCase();
+  const manifesto = `${id ? `id:${id};` : ""}${requestId ? `request-id:${requestId};` : ""}ts:${ts};`;
+  const v1 = createHmac("sha256", segredo).update(manifesto).digest("hex");
+  return { "x-signature": `ts=${ts},v1=${v1}`, ...(requestId ? { "x-request-id": requestId } : {}) };
+}
+
+// Notificação completa (cabeçalhos, URL e corpo) de um tipo e id.
+export function notificacao(tipo, id, opcoes = {}) {
+  return {
+    headers: assinar({ dataId: String(id), ...opcoes }),
+    query: { "data.id": String(id), type: tipo },
+    body: { type: tipo, action: `${tipo}.updated`, data: { id: String(id) } },
   };
 }
 

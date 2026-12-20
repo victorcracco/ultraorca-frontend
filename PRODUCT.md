@@ -49,7 +49,7 @@ Trocar o "preço mandado no WhatsApp sem formatação" por um orçamento que pas
 - registro de pagamento e recibo em PDF;
 - clientes com histórico;
 - Meu Caixa (recebido, a receber, em aberto, taxa de aceite, gráfico de 6 meses e relatório PDF);
-- planos Grátis e Pro (Asaas: Pix ou cartão, cancelamento);
+- planos Grátis e Pro (Mercado Pago: cartão mensal com cancelamento, Pix de 30 dias ou anual);
 - tour de boas-vindas e PWA.
 
 **Restrições técnicas:**

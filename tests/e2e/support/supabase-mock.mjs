@@ -37,8 +37,12 @@ function fakeUser() {
 
 // Estados do plano (o que get_my_plan devolve).
 export const PLANO_GRATIS = { is_pro: false, used_this_month: 3, free_limit: 5, status: null, current_period_end: null };
-export const PLANO_PENDENTE = { ...PLANO_GRATIS, status: "pending" };
-export const PLANO_PRO = { is_pro: true, used_this_month: 12, free_limit: 5, status: "active", current_period_end: new Date(Date.now() + 30 * DAY).toISOString() };
+export const PLANO_PENDENTE = { ...PLANO_GRATIS, status: "pending", provider: "mercadopago" };
+// current_period_end inclui 3 dias de tolerância, como o webhook grava.
+const fimEm = (dias) => new Date(Date.now() + (dias + 3) * DAY).toISOString();
+export const PLANO_PRO = { is_pro: true, used_this_month: 12, free_limit: 5, status: "active", provider: "mercadopago", current_period_end: fimEm(30) };
+export const PLANO_PIX = { ...PLANO_PRO, provider: "mercadopago_pix", current_period_end: fimEm(20) };
+export const PLANO_PIX_VENCENDO = { ...PLANO_PIX, current_period_end: fimEm(4) };
 
 function item(description, quantity, price) {
   return { id: `it-${description.length}-${price}`, description, quantity, price };
@@ -158,6 +162,11 @@ function matchFilters(row, params) {
 
 function tableRows(state, table) {
   if (table === "profiles") return [state.profile];
+  // A linha da assinatura acompanha o plano simulado (o app lê dela o provedor).
+  if (table === "subscriptions") {
+    const p = state.plan;
+    return p.status ? [{ user_id: USER_ID, status: p.status, provider: p.provider ?? null, current_period_end: p.current_period_end }] : [];
+  }
   return state[table] || [];
 }
 

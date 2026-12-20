@@ -184,15 +184,39 @@ export async function getPublicBudget(id) {
 
 // --- PLANO ---
 export const FREE_MONTHLY_LIMIT = 5;
-export const PRO_PRICE = 19.9;
+export const PRO_PRICE = 19.9; // cartão mensal e Pix de 30 dias
+export const PRO_ANNUAL_PRICE = 199; // Pix de 12 meses
+// O período gravado inclui 3 dias de tolerância depois do vencimento (igual a api/_lib/plan.js).
+export const GRACE_DAYS = 3;
 
 // Plano e uso do mês, calculados no banco (função get_my_plan).
+// provider diz como o Pro foi pago: "mercadopago" (cartão), "mercadopago_pix" ou "stripe" (antigo).
 export async function getMyPlan() {
-  const { data, error } = await supabase.rpc("get_my_plan");
+  const [{ data, error }, { data: { session } = {} }] = await Promise.all([
+    supabase.rpc("get_my_plan"),
+    supabase.auth.getSession(),
+  ]);
   if (error || !data) {
-    return { is_pro: false, used_this_month: 0, free_limit: FREE_MONTHLY_LIMIT, status: null, current_period_end: null };
+    return { is_pro: false, used_this_month: 0, free_limit: FREE_MONTHLY_LIMIT, status: null, current_period_end: null, provider: null };
   }
-  return data;
+  let provider = null;
+  const user = session?.user;
+  if (user && data.status) {
+    const { data: sub } = await supabase.from("subscriptions").select("provider").eq("user_id", user.id).maybeSingle();
+    provider = sub?.provider || null;
+  }
+  return { ...data, provider };
+}
+
+// Dia em que o Pro pago vence (sem a tolerância) e quantos dias faltam.
+export function proPaidUntil(plan) {
+  if (!plan?.current_period_end) return null;
+  return new Date(new Date(plan.current_period_end).getTime() - GRACE_DAYS * 24 * 60 * 60 * 1000);
+}
+export function proDaysLeft(plan) {
+  const ate = proPaidUntil(plan);
+  if (!ate) return null;
+  return Math.ceil((ate.getTime() - Date.now()) / (24 * 60 * 60 * 1000));
 }
 
 // O banco recusa o 6º orçamento do mês no plano grátis com esta mensagem.

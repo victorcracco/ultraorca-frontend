@@ -2,7 +2,7 @@
 // Uso: node tests/e2e/responsivo.mjs [larguras=360,390,768,1024,1440]
 // Precisa do servidor de desenvolvimento em modo localsb (porta 5173).
 import { chromium } from "playwright";
-import { installSupabaseMock, PLANO_PENDENTE, PLANO_PRO } from "./support/supabase-mock.mjs";
+import { installSupabaseMock, PLANO_PENDENTE, PLANO_PRO, PLANO_PIX_VENCENDO } from "./support/supabase-mock.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:5173";
 const larguras = (process.argv[2] || "360,390,768,1024,1440").split(",").map(Number);
@@ -26,7 +26,9 @@ const PAGINAS = [
   { path: "/app/tutorials" },
   { path: "/update-password" },
   { path: "/app/subscription", nome: "/app/subscription (pendente)", mock: { plan: PLANO_PENDENTE } },
-  { path: "/app/subscription", nome: "/app/subscription (Pro)", mock: { plan: PLANO_PRO } },
+  { path: "/app/subscription", nome: "/app/subscription (Pro no cartão)", mock: { plan: PLANO_PRO } },
+  { path: "/app/subscription", nome: "/app/subscription (Pro no Pix, renovar)", mock: { plan: PLANO_PIX_VENCENDO } },
+  { path: "/app", nome: "/app (aviso do Pix)", mock: { plan: PLANO_PIX_VENCENDO } },
 ];
 
 const browser = await chromium.launch();

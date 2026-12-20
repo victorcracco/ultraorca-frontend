@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, ChevronRight, Check, Users, Package, Wallet, Building2, BadgeCheck, Compass, ReceiptText } from "lucide-react";
-import { getBudgets } from "../services/budgetService";
+import { getBudgets, getMyPlan, proDaysLeft } from "../services/budgetService";
 import { supabase } from "../services/supabase";
 import Button from "../components/Button";
 import StatusBadge from "../components/StatusBadge";
@@ -35,6 +35,7 @@ export default function Dashboard() {
   const [empresa, setEmpresa] = useState("Visitante");
   const [budgets, setBudgets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [plano, setPlano] = useState(null);
   const userIdRef = useRef(null);
 
   // Tour guiado. Ao terminar, grava no aparelho e no perfil (vale para outros aparelhos).
@@ -89,6 +90,8 @@ export default function Dashboard() {
       await fetchBudgets();
     }
     loadData();
+    // Plano só para o aviso de vencimento do Pix: não segura o carregamento da tela.
+    getMyPlan().then(setPlano).catch(() => {});
   }, []);
 
   async function fetchBudgets() {
@@ -115,6 +118,9 @@ export default function Dashboard() {
   ];
 
   const semOrcamentos = !loading && budgets.length === 0;
+  // Pro pago no Pix não renova sozinho: avisa quando faltam 5 dias ou menos.
+  const diasPix = plano?.is_pro && plano.provider === "mercadopago_pix" ? proDaysLeft(plano) : null;
+  const avisoPix = diasPix !== null && diasPix <= 5;
 
   return (
     <div className="space-y-6">
@@ -145,6 +151,17 @@ export default function Dashboard() {
           Criar orçamento
         </Button>
       </div>
+
+      {avisoPix && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control bg-warning-soft px-4 py-3 text-body text-warning-ink">
+          <span>
+            {diasPix <= 0 ? "Seu Pro no Pix venceu." : `Seu Pro no Pix vence em ${diasPix} dia${diasPix === 1 ? "" : "s"}.`}
+          </span>
+          <Link to="/app/subscription" className="inline-flex min-h-touch items-center font-bold underline underline-offset-4">
+            Renovar no Pix
+          </Link>
+        </p>
+      )}
 
       {/* Primeiro acesso: o caminho em três passos */}
       {semOrcamentos && (

@@ -6,7 +6,7 @@ import { TriangleAlert } from "lucide-react";
 export default function Terms() {
   const APP_NAME = "UltraOrça";
   const CONTACT_EMAIL = "contato@devstarter.com.br";
-  const LAST_UPDATE = "3 de novembro de 2026";
+  const LAST_UPDATE = "19 de dezembro de 2026";
 
   return (
     <div className="min-h-dvh bg-canvas px-4 py-8 font-sans text-ink sm:px-6 sm:py-12">
@@ -35,11 +35,12 @@ export default function Terms() {
           <h3 className="pt-4 text-title text-ink">2. Planos e pagamento</h3>
           <p>
             O plano Grátis permite criar até 5 orçamentos novos por mês, sem cadastro de cartão, e exibe o selo "Feito com UltraOrça" no PDF e no link.
-            O plano Pro custa R$ 19,90 por mês, libera orçamentos ilimitados e remove o selo.
+            O plano Pro custa R$ 19,90 por mês no cartão ou no Pix (30 dias), ou R$ 199 no Pix por 12 meses. Ele libera orçamentos ilimitados e remove o selo.
           </p>
           <p>
-            O Pro é cobrado mensalmente pelo Asaas, via Pix ou cartão de crédito, e é liberado assim que o pagamento é confirmado.
-            Você pode cancelar a qualquer momento na página "Meu Plano": não há multa nem fidelidade, novas cobranças deixam de ser geradas e o Pro continua até o fim do período já pago.
+            Os pagamentos são processados pelo Mercado Pago, e o Pro é liberado assim que o pagamento é confirmado.
+            No cartão de crédito a cobrança é mensal e automática. Você pode cancelar a qualquer momento na página "Meu Plano": não há multa nem fidelidade, novas cobranças deixam de ser geradas e o Pro continua até o fim do período já pago.
+            No Pix o pagamento é avulso e não renova sozinho: o Pro vale pelo período pago (30 dias ou 12 meses) e você renova quando quiser.
             Mudanças de preço serão avisadas com pelo menos 30 dias de antecedência.
           </p>
 

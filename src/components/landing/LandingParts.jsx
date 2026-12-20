@@ -827,8 +827,9 @@ export function PricingSection() {
               <Item claro>PDF e link sem o selo do UltraOrça</Item>
               <Item claro>Tudo o que o plano grátis tem</Item>
               <Item claro>
-                Pix ou cartão, sem fidelidade: cancele quando quiser
+                Cartão ou Pix, sem fidelidade: cancele quando quiser
               </Item>
+              <Item claro>Ou R$ 199 por 12 meses no Pix</Item>
             </ul>
             <p className="mt-8 border-t border-surface/20 pt-5 text-body text-surface/80">
               Você assina dentro do app, em Meu plano, depois de criar a conta.
@@ -846,7 +847,7 @@ export function PricingSection() {
 const PERGUNTAS = [
   {
     q: "Quanto custa?",
-    a: "O plano grátis tem 5 orçamentos novos por mês e não pede cartão. O Pro custa R$ 19,90 por mês, com orçamentos ilimitados e sem o selo do UltraOrça. Não tem fidelidade.",
+    a: "O plano grátis tem 5 orçamentos novos por mês e não pede cartão. O Pro custa R$ 19,90 por mês, no cartão ou no Pix, ou R$ 199 por 12 meses no Pix, com orçamentos ilimitados e sem o selo do UltraOrça. Não tem fidelidade.",
   },
   {
     q: "Serve para o meu tipo de serviço?",

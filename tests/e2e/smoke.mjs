@@ -1,7 +1,7 @@
 // Testes de fumaça dos fluxos que não podem quebrar, com o Supabase simulado.
 // Uso: node tests/e2e/smoke.mjs [filtro]   (precisa do servidor: npx vite --mode localsb --port 5173)
 import { chromium } from "playwright";
-import { installSupabaseMock, installRealtimeMock, PLANO_PENDENTE, PLANO_PRO, USER_ID } from "./support/supabase-mock.mjs";
+import { installSupabaseMock, installRealtimeMock, PLANO_PENDENTE, PLANO_PRO, PLANO_PIX, PLANO_PIX_VENCENDO, USER_ID } from "./support/supabase-mock.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:5173";
 const filtro = process.argv[2];
@@ -311,82 +311,112 @@ try {
     esperar((await page.getByRole("link", { name: "Ir para o site" }).getAttribute("href")) === "/", "o 404 não leva ao site");
   }, { loggedIn: false });
 
-  // ---------- Assinatura do Pro (a API de cobrança é simulada aqui; o Asaas nunca é chamado) ----------
+  // ---------- Assinatura do Pro (a API de cobrança é simulada aqui; o Mercado Pago nunca é chamado) ----------
   const responderJson = (route, status, corpo) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(corpo) });
-  const assinar = (page) => page.getByRole("button", { name: /^Assinar por/ });
-
-  // 21. CPF com dígito errado: avisa no campo e não chama a cobrança
-  await caso("assinatura: CPF errado avisa sem chamar a cobrança", async (page, state, context) => {
-    let chamou = false;
-    await context.route("**/api/checkout-asaas", (r) => { chamou = true; return responderJson(r, 500, {}); });
-    await page.goto(`${BASE}/app/subscription`);
-    await page.getByLabel("CPF").fill("12345678900");
-    await assinar(page).click();
-    await page.getByText("Confira o CPF: os números não batem.").waitFor();
-    esperar(!chamou, "a cobrança foi chamada com CPF errado");
+  // PNG de 1x1 só para o QR de teste carregar.
+  const PNG_TESTE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  const pixFalso = (amount, method) => ({
+    method, paymentId: "2001", amount,
+    qrCode: "00020126580014br.gov.bcb.pix-codigo-de-teste",
+    qrCodeBase64: PNG_TESTE,
+    ticketUrl: "https://www.mercadopago.com.br/payments/2001/ticket",
+    expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
   });
+  const dataBr = (dias) => new Date(Date.now() + dias * 864e5).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
-  // 22. Pix: manda nome, e-mail e CPF da conta com o token e abre a cobrança do Asaas
-  await caso("assinatura: Pix abre a cobrança do Asaas", async (page, state, context) => {
+  // 21. Cartão: manda o e-mail da conta do Mercado Pago com o token e abre o checkout de lá
+  await caso("assinatura: cartão abre o Mercado Pago com o e-mail da conta", async (page, state, context) => {
     let pedido = null;
-    await context.route("**/api/checkout-asaas", (r) => {
+    await context.route("**/api/checkout-mercadopago", (r) => {
       pedido = { corpo: r.request().postDataJSON(), auth: r.request().headers().authorization || "" };
       state.plan.status = "pending";
-      return responderJson(r, 200, { invoiceUrl: "https://sandbox.asaas.com/i/cobranca-teste" });
+      return responderJson(r, 200, { method: "card", checkoutUrl: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=teste" });
     });
-    await context.route("https://sandbox.asaas.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Cobrança de teste</title><h1>Cobrança de teste</h1>" }));
+    await context.route("https://www.mercadopago.com.br/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Checkout de teste</title><h1>Checkout de teste</h1>" }));
     await page.goto(`${BASE}/app/subscription`);
-    await page.getByLabel("CPF").fill("12345678909");
-    await assinar(page).click();
-    await page.waitForURL("https://sandbox.asaas.com/i/cobranca-teste");
-    esperar(pedido?.corpo.paymentMethod === "PIX", "a forma padrão não foi Pix");
-    esperar(pedido.corpo.cpf === "123.456.789-09", `CPF enviado errado: ${pedido.corpo.cpf}`);
-    esperar(pedido.corpo.name === "Carlos Teste" && pedido.corpo.email === "eletricista.teste@exemplo.test", "nome e e-mail não vieram da conta");
+    const email = page.getByLabel("E-mail da sua conta do Mercado Pago");
+    esperar((await email.inputValue()) === "eletricista.teste@exemplo.test", "o e-mail não veio preenchido com o da conta");
+    await email.fill("conta.mp@exemplo.test");
+    await page.getByRole("button", { name: "Continuar no Mercado Pago" }).click();
+    await page.waitForURL("https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=teste");
+    esperar(pedido?.corpo.method === "card", `forma enviada: ${pedido?.corpo.method}`);
+    esperar(pedido.corpo.email === "conta.mp@exemplo.test", "o e-mail digitado não foi enviado");
     esperar(/^Bearer \S+\.\S+\.\S+$/.test(pedido.auth), "a cobrança foi pedida sem o token do usuário");
   });
 
-  // 23. Cartão com erro do servidor: mostra o motivo e continua na página
-  await caso("assinatura: cartão com erro mostra o motivo", async (page, state, context) => {
+  // 22. Pix: QR Code, copia e cola, e o Pro aparece sozinho quando o webhook confirma
+  await caso("assinatura: Pix mostra o QR e libera o Pro sozinho", async (page, state, context) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
     let corpo = null;
-    await context.route("**/api/checkout-asaas", (r) => {
+    await context.route("**/api/checkout-mercadopago", (r) => {
       corpo = r.request().postDataJSON();
-      return responderJson(r, 500, { error: "Erro ao processar pagamento. Tente novamente." });
+      return responderJson(r, 200, pixFalso(19.9, "pix_month"));
     });
     await page.goto(`${BASE}/app/subscription`);
-    await page.getByRole("radio", { name: "Cartão de crédito" }).check({ force: true });
-    await page.getByLabel("CPF").fill("12345678909");
-    await assinar(page).click();
-    await page.getByText("Erro ao processar pagamento. Tente novamente.").first().waitFor();
-    esperar(corpo?.paymentMethod === "CREDIT_CARD", "o cartão não foi enviado como CREDIT_CARD");
-    await assinar(page).waitFor();
+    await page.getByRole("radio", { name: /Vale 30 dias/ }).check({ force: true });
+    esperar(!(await page.getByLabel("E-mail da sua conta do Mercado Pago").count()), "o Pix pediu o e-mail do Mercado Pago");
+    await page.getByRole("button", { name: "Gerar o Pix de R$ 19,90" }).click();
+    await page.getByRole("img", { name: "QR Code do Pix" }).waitFor();
+    esperar(corpo?.method === "pix_month", `forma enviada: ${corpo?.method}`);
+    esperar((await page.getByLabel("Pix copia e cola").inputValue()) === "00020126580014br.gov.bcb.pix-codigo-de-teste", "código copia e cola errado");
+    await page.getByText(/Vale por 30 minutos, até \d{2}:\d{2}/).waitFor();
+    await page.getByRole("button", { name: "Copiar código Pix" }).click();
+    await page.getByText("Código copiado.", { exact: false }).first().waitFor();
+    esperar((await page.evaluate(() => navigator.clipboard.readText())) === "00020126580014br.gov.bcb.pix-codigo-de-teste", "o código não foi para a área de transferência");
+    // O webhook confirmou: a tela percebe na próxima conferência (a cada 10 s).
+    Object.assign(state.plan, PLANO_PIX);
+    await page.getByText("Pagamento confirmado, seu Pro está ativo até", { exact: false }).first().waitFor({ timeout: 15000 });
+    await page.getByText("Pro ativo", { exact: true }).waitFor();
+  });
+
+  // 23. Pix anual: R$ 199 com a forma pix_year
+  await caso("assinatura: Pix anual gera o Pix de R$ 199", async (page, state, context) => {
+    let corpo = null;
+    await context.route("**/api/checkout-mercadopago", (r) => {
+      corpo = r.request().postDataJSON();
+      return responderJson(r, 200, pixFalso(199, "pix_year"));
+    });
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByRole("radio", { name: /Vale 12 meses/ }).check({ force: true });
+    await page.getByRole("button", { name: "Gerar o Pix de R$ 199,00" }).click();
+    await page.getByText(/Pix de R\$\s199,00/).waitFor();
+    esperar(corpo?.method === "pix_year", `forma enviada: ${corpo?.method}`);
+  });
+
+  // 24. Erro do servidor: mostra o motivo e continua na página
+  await caso("assinatura: erro ao abrir o pagamento mostra o motivo", async (page, state, context) => {
+    await context.route("**/api/checkout-mercadopago", (r) => responderJson(r, 500, { error: "Não deu para abrir o pagamento. Tente de novo em instantes." }));
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByRole("button", { name: "Continuar no Mercado Pago" }).click();
+    await page.getByText("Não deu para abrir o pagamento. Tente de novo em instantes.").first().waitFor();
+    await page.getByRole("button", { name: "Continuar no Mercado Pago" }).waitFor();
     esperar(new URL(page.url()).pathname === "/app/subscription", "saiu da página mesmo com erro");
   });
 
-  // 24. Link de pagamento fora do Asaas é recusado (proteção contra redirecionamento)
-  await caso("assinatura: link fora do Asaas é recusado", async (page, state, context) => {
+  // 25. Link de pagamento fora do Mercado Pago é recusado (proteção contra redirecionamento)
+  await caso("assinatura: link fora do Mercado Pago é recusado", async (page, state, context) => {
     let saiu = false;
-    await context.route("**/api/checkout-asaas", (r) => responderJson(r, 200, { invoiceUrl: "https://pagamento-falso.example/cobranca" }));
-    await context.route("https://pagamento-falso.example/**", (r) => { saiu = true; return r.abort(); });
+    await context.route("**/api/checkout-mercadopago", (r) => responderJson(r, 200, { method: "card", checkoutUrl: "https://mercadopago.com.br.golpe.example/checkout" }));
+    await context.route("https://mercadopago.com.br.golpe.example/**", (r) => { saiu = true; return r.abort(); });
     await page.goto(`${BASE}/app/subscription`);
-    await page.getByLabel("CPF").fill("12345678909");
-    await assinar(page).click();
+    await page.getByRole("button", { name: "Continuar no Mercado Pago" }).click();
     await page.getByText("Link de pagamento inválido.").first().waitFor();
-    esperar(!saiu, "o app abriu um link de pagamento que não é do Asaas");
+    esperar(!saiu, "o app abriu um link de pagamento que não é do Mercado Pago");
   });
 
-  // 25. Pagamento pendente: aviso na tela e o Pro aparece ao atualizar
-  await caso("assinatura: pendente vira Pro ao atualizar", async (page, state) => {
+  // 26. Cartão pendente: aviso na tela e o Pro aparece ao atualizar
+  await caso("assinatura: cartão pendente vira Pro ao atualizar", async (page, state) => {
     await page.goto(`${BASE}/app/subscription`);
-    await page.getByText(/^Pagamento em processamento/).waitFor();
+    await page.getByText(/^Pagamento no cartão em processamento/).waitFor();
     Object.assign(state.plan, PLANO_PRO);
     await page.getByRole("button", { name: "Atualizar" }).click();
     await page.getByRole("heading", { name: "Orçamentos ilimitados, sem selo" }).waitFor();
     await page.getByText("Pro ativo", { exact: true }).first().waitFor();
   }, { setup: (s) => Object.assign(s.plan, PLANO_PENDENTE) });
 
-  // 26. Cancelar o Pro: confirma antes, chama a API uma vez e mostra até quando vale
-  await caso("assinatura: cancelar o Pro pede confirmação", async (page, state, context) => {
+  // 27. Cancelar o cartão: confirma antes, chama a API uma vez e mostra até quando vale
+  await caso("assinatura: cancelar o cartão pede confirmação", async (page, state, context) => {
     let chamadas = 0;
     await context.route("**/api/cancel-subscription", (r) => {
       chamadas++;
@@ -394,6 +424,7 @@ try {
       return responderJson(r, 200, { success: true, message: "Assinatura cancelada. O Pro vale até o fim do período pago." });
     });
     await page.goto(`${BASE}/app/subscription`);
+    await page.getByText(`Próxima cobrança em ${dataBr(30)}`, { exact: false }).waitFor();
     await page.getByRole("button", { name: "Cancelar assinatura" }).click();
     const alerta = page.getByRole("alertdialog");
     await alerta.waitFor();
@@ -405,7 +436,41 @@ try {
     esperar(!(await page.getByRole("button", { name: "Cancelar assinatura" }).count()), "o botão de cancelar continuou na tela");
   }, { setup: (s) => Object.assign(s.plan, PLANO_PRO) });
 
-  // 27. Sino: notificação nova chega pelo tempo real sem recarregar a página
+  // 28. Pro no Pix: mostra até quando vale, sem cancelar; perto do fim oferece renovar no Pix
+  await caso("assinatura: Pro no Pix mostra a data e renova perto do fim", async (page, state, context) => {
+    let corpo = null;
+    await context.route("**/api/checkout-mercadopago", (r) => {
+      corpo = r.request().postDataJSON();
+      return responderJson(r, 200, pixFalso(19.9, "pix_month"));
+    });
+    await page.goto(`${BASE}/app/subscription`);
+    await page.getByText(`Pro ativo até ${dataBr(20)}. Pago no Pix, não renova sozinho.`).waitFor();
+    esperar(!(await page.getByRole("button", { name: "Cancelar assinatura" }).count()), "o Pix mostrou o botão de cancelar");
+    esperar(!(await page.getByRole("heading", { name: "Renovar no Pix" }).count()), "ofereceu renovar com 20 dias pela frente");
+
+    Object.assign(state.plan, PLANO_PIX_VENCENDO);
+    await page.reload();
+    await page.getByRole("heading", { name: "Renovar no Pix" }).waitFor();
+    await page.getByText("Faltam 4 dias.", { exact: false }).waitFor();
+    await page.getByRole("button", { name: "Renovar no Pix" }).click();
+    await page.getByRole("img", { name: "QR Code do Pix" }).waitFor();
+    esperar(corpo?.method === "pix_month", `forma enviada: ${corpo?.method}`);
+  }, { setup: (s) => Object.assign(s.plan, PLANO_PIX) });
+
+  // 29. Início: aviso discreto quando o Pro no Pix vence em 5 dias ou menos
+  await caso("início: aviso quando o Pro no Pix está perto de vencer", async (page, state) => {
+    await page.goto(`${BASE}/app`);
+    await page.getByText("Seu Pro no Pix vence em 4 dias.").waitFor();
+    const link = page.getByRole("link", { name: "Renovar no Pix" });
+    esperar((await link.getAttribute("href")) === "/app/subscription", "o aviso não leva ao plano");
+    Object.assign(state.plan, PLANO_PIX);
+    await page.reload();
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    await page.waitForTimeout(800);
+    esperar(!(await page.getByText("Seu Pro no Pix vence em", { exact: false }).count()), "avisou com 20 dias pela frente");
+  }, { setup: (s) => Object.assign(s.plan, PLANO_PIX_VENCENDO) });
+
+  // 30. Sino: notificação nova chega pelo tempo real sem recarregar a página
   await caso("sino: notificação nova chega na hora", async (page, state, context) => {
     const realtime = await installRealtimeMock(context);
     await page.goto(`${BASE}/app`);
@@ -422,7 +487,7 @@ try {
     await page.getByText("Mariana Couto aceitou o orçamento #7").waitFor();
   });
 
-  // 28. Senha nova (link do e-mail): regras na tela e salvar leva ao app
+  // 31. Senha nova (link do e-mail): regras na tela e salvar leva ao app
   await caso("senha nova: regras e salvar leva ao app", async (page, state, context) => {
     let senhaEnviada = null;
     await context.route("http://127.0.0.1:54321/auth/v1/user", (r) => {

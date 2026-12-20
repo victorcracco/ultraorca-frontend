@@ -5,7 +5,7 @@ import { Helmet } from "react-helmet-async";
 export default function Privacy() {
   const APP_NAME = "UltraOrça";
   const CONTACT_EMAIL = "contato@devstarter.com.br";
-  const LAST_UPDATE = "3 de novembro de 2026";
+  const LAST_UPDATE = "19 de dezembro de 2026";
 
   return (
     <div className="min-h-dvh bg-canvas px-4 py-8 font-sans text-ink sm:px-6 sm:py-12">
@@ -36,7 +36,7 @@ export default function Privacy() {
           <h3 className="pt-4 text-title text-ink">2. Para que usamos</h3>
           <p>
             Para manter sua conta, gerar seus orçamentos e links, enviar e-mails de acesso (como a redefinição de senha) e prestar suporte.
-            Não vendemos seus dados e não os usamos para anúncios. Se você assinar o Pro, nome, CPF e e-mail são enviados ao Asaas, que processa o pagamento; os dados de cartão ficam só com o Asaas.
+            Não vendemos seus dados e não os usamos para anúncios. Se você assinar o Pro, seu e-mail e o identificador da sua conta são enviados ao Mercado Pago, que processa o pagamento; os dados de cartão e do pagamento ficam só com o Mercado Pago.
           </p>
 
           <h3 className="pt-4 text-title text-ink">3. Quem pode ver</h3>

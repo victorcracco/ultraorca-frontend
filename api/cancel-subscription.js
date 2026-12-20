@@ -1,9 +1,9 @@
 import { handlePreflight } from "./_cors.js";
-import { adminClient, userFromRequest, ASAAS_URL } from "./_lib/plan.js";
+import { adminClient, userFromRequest, mp, mpError } from "./_lib/plan.js";
 
 const supabaseAdmin = adminClient();
 
-// Cancela as próximas cobranças. O Pro continua até o fim do período já pago.
+// Cancela as próximas cobranças do cartão. O Pro continua até o fim do período já pago.
 export default async function handler(req, res) {
   if (handlePreflight(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -19,15 +19,17 @@ export default async function handler(req, res) {
     .maybeSingle();
 
   if (!sub) return res.status(404).json({ error: "Nenhuma assinatura ativa encontrada." });
+  if (sub.provider === "mercadopago_pix") {
+    return res.status(409).json({ error: "O Pix não renova sozinho: é só não pagar de novo." });
+  }
 
   try {
-    if (sub.provider === "asaas" && sub.subscription_id) {
-      const response = await fetch(`${ASAAS_URL}/subscriptions/${sub.subscription_id}`, {
-        method: "DELETE",
-        headers: { access_token: process.env.ASAAS_API_KEY, "Content-Type": "application/json" },
+    if (sub.provider === "mercadopago" && sub.subscription_id) {
+      const r = await mp(`/preapproval/${encodeURIComponent(sub.subscription_id)}`, {
+        method: "PUT",
+        body: { status: "cancelled" },
       });
-      const json = await response.json();
-      if (json.errors) throw new Error(`Asaas: ${json.errors[0].description}`);
+      if (!r.ok) throw new Error(`Mercado Pago: ${mpError(r)}`);
     }
 
     const { error } = await supabaseAdmin

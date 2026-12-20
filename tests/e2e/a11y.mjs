@@ -4,7 +4,7 @@
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
 import { writeFileSync } from "node:fs";
-import { installSupabaseMock, PLANO_PENDENTE, PLANO_PRO } from "./support/supabase-mock.mjs";
+import { installSupabaseMock, PLANO_PENDENTE, PLANO_PRO, PLANO_PIX_VENCENDO } from "./support/supabase-mock.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:5173";
 const out = process.argv[2];
@@ -27,7 +27,9 @@ const PAGES = [
   { path: "/app/tutorials" },
   { path: "/update-password" },
   { path: "/app/subscription", nome: "/app/subscription (pendente)", mock: { plan: PLANO_PENDENTE } },
-  { path: "/app/subscription", nome: "/app/subscription (Pro)", mock: { plan: PLANO_PRO } },
+  { path: "/app/subscription", nome: "/app/subscription (Pro no cartão)", mock: { plan: PLANO_PRO } },
+  { path: "/app/subscription", nome: "/app/subscription (Pro no Pix, renovar)", mock: { plan: PLANO_PIX_VENCENDO } },
+  { path: "/app", nome: "/app (aviso do Pix)", mock: { plan: PLANO_PIX_VENCENDO } },
 ];
 
 const browser = await chromium.launch();
