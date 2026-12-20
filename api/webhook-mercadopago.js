@@ -9,6 +9,8 @@ const DAY = 24 * 60 * 60 * 1000;
 // x-signature: ts=<ts>,v1=<hmac>, com HMAC-SHA256 sobre "id:<data.id>;request-id:<x-request-id>;ts:<ts>;".
 // O data.id vem da URL da notificação; parte ausente sai do manifesto.
 export function assinaturaValida(req, secret = process.env.MP_WEBHOOK_SECRET) {
+  // Um espaço ou quebra de linha colado junto com o segredo na Vercel não pode derrubar a validação.
+  secret = String(secret || "").trim();
   if (!secret) return false;
   const header = String(req.headers["x-signature"] || "");
   const partes = Object.fromEntries(

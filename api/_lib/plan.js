@@ -29,7 +29,7 @@ export function siteUrl() {
 export function adminClient() {
   return createClient(
     process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
   );
 }
 
@@ -38,7 +38,7 @@ export async function mp(path, { method = "GET", body, idempotencyKey } = {}) {
   const response = await fetch(`${MP_API}${path}`, {
     method,
     headers: {
-      Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
+      Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN?.trim()}`,
       "Content-Type": "application/json",
       ...(idempotencyKey ? { "X-Idempotency-Key": idempotencyKey } : {}),
     },
